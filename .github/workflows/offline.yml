@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/offline.yml'
       - 'iconcraft/**'
+      - 'SKILL.md'
       - 'tests/**'
       - 'data/**'
       - 'examples/**'
@@ -18,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - run: python -S -m iconcraft doctor
@@ -30,3 +31,22 @@ jobs:
       - run: python tools/offline_check.py
       - run: python -m iconcraft render examples/brief.json --rich --out build/demo
       - run: python -m iconcraft verify build/demo
+      - name: Prepare wheels before disconnecting
+        run: |
+          docker pull python:3.12-slim
+          mkdir -p "$RUNNER_TEMP/wheels"
+          python -m pip download --only-binary=:all: -r requirements-render.txt -d "$RUNNER_TEMP/wheels"
+      - name: Cold start with no network, read-only source and empty cache
+        run: |
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
+            -v "$PWD:/src:ro" -v "$RUNNER_TEMP/wheels:/wheels:ro" \
+            -v /usr/share/fonts:/usr/share/fonts:ro -w /src python:3.12-slim sh -ec '
+              python -S -m iconcraft doctor
+              python -S -m iconcraft render examples/brief.json --out /tmp/core
+              python -S -m iconcraft verify /tmp/core
+              python -m pip install --no-cache-dir --no-index --find-links=/wheels --target /tmp/deps -r requirements-render.txt
+              export PYTHONPATH=/tmp/deps
+              python -m iconcraft render examples/brief.json --rich --out /tmp/full
+              python -m iconcraft verify /tmp/full
+            '
