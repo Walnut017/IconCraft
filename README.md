@@ -5,6 +5,22 @@ Offline SVG selection, visual comparison and export for local AI agents.
 
 [![Offline regression](https://github.com/Walnut017/IconCraft/actions/workflows/offline.yml/badge.svg)](https://github.com/Walnut017/IconCraft/actions/workflows/offline.yml) · [智能体入口](SKILL.md) · [技术设计](IconCraft-design-v1.md) · [排错手册](docs/design-notes.md) · [示例任务](examples/brief.json)
 
+## Milestone 2 · 视觉评审版
+
+```sh
+python -m iconcraft themes
+python -m iconcraft textbox --title "峰谷观察" --body "对照同一天的发电与用电曲线。" --icon lucide/chart-line --variant soft-tint-border --out build/note
+python -m iconcraft combine lucide/target lucide/layers lucide/search --topology hub-spoke --out build/hub
+python -m iconcraft craft examples/studio.json --out build/flow
+```
+
+输出目录须为新目录，内含 design.svg 和来源声明。安装 requirements-render.txt 后可加 --png。用已确认的图库 ID 指定图标。填充轮廓没有可调描边，等线宽校正适用于带描边的 SVG。
+
+[示例](examples/studio.json) 可切换 scene 为 wechat 预览纵向流程。header 支持 number、icon、rules、folio。ambient_glow、dot_grid 和 card_elevation 为布尔开关。显式指定 textbox_style 会优先逐项输出文本框。字符超出可用行数时会报错，请精简文案。独立输出与组合画布共用组件。
+
+安装渲染依赖和中文字体后执行 `python tools/gate_m2.py` 重建 build/gate_m2 四张审阅图。对照样本固定在 examples/baseline。矩阵测试校验样本文案、SVG 引用与配色，实际字体替换和视觉疏密仍需人工审阅。
+
+
 ![建筑废弃物资源化流程的两种视觉方案](examples/comparison.svg)
 
 同样是“建筑废弃物资源化”，运输用货车，分选处置用处理厂，再生利用落到砖墙。上排适合白底技术图解，下排适合需要更重轮廓的版面。最终选哪一排，取决于图标在成稿中的实际大小与层次。图示使用 [Tabler](data/outline.LICENSE) 与 [Phosphor](data/duotone.LICENSE) 的图形，配色已调整。

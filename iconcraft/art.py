@@ -106,15 +106,14 @@ def compose(cat, concept, family, primary, accent, weight, shape):
     for idx,(icon,(x,y)) in enumerate(zip(icons,layout)):
         color = accent if idx==0 and n>1 else primary
         svg = paint(icon,color)
+        side = 92 if concept=="数字档案治理" and idx==0 else size
         if family=="outline":
-            svg = svg.replace('stroke-width="2"',f'stroke-width="{weight}"')
-            if n==1 and svg.count('<path d=')>1:
-                svg = svg.replace('<path d=',f'<path stroke="{accent}" d=',1)
-            elif n==1:
-                output.append(f'<circle cx="80" cy="80" r="68" fill="{accent}" opacity=".12"/>')
+            from .styles.geometry import normalize_stroke_width
+            svg=normalize_stroke_width(svg,24,side,weight*(5 if n==1 else 1.65))
+            if n==1:
+                output.append(f'<circle cx="80" cy="80" r="68" fill="{accent}" opacity=".10"/>')
         elif color!=accent:
             svg = svg.replace('opacity="0.2"',f'fill="{accent}" opacity="0.36"')
-        side = 92 if concept=="数字档案治理" and idx==0 else size
         output.append(frame(svg,x-side/2,y-side/2,side))
     if shape=="circle" and n>1:
         output.append("</g>")

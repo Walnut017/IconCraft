@@ -20,11 +20,14 @@ def normalize_spec(spec: dict) -> dict:
         data.setdefault("title",data.get("domain") or "IconCraft")
         data.update(schema_version=2,items=[dict(label=x) for x in labels],
                     icon_style="duotone-soft" if data.get("family")=="duotone" else "minimal-line")
-    if data["schema_version"]!=2 or set(data)-set(OPTIONS)-set("schema_version title subtitle palette items family domain color choices".split()):
+    if data["schema_version"]!=2 or set(data)-set(OPTIONS)-set("schema_version title subtitle palette header ambient_glow dot_grid card_elevation items family domain color choices".split()):
         raise ValueError("unknown fields or version")
     for field,values in OPTIONS.items():
         if data.setdefault(field,values.split()[0]) not in values.split():
             raise ValueError(field)
+    for flag in ("ambient_glow", "dot_grid", "card_elevation"):
+        if not isinstance(data.get(flag, False), bool):
+            raise ValueError(flag)
     data.setdefault("palette","auto")
     data.setdefault("subtitle","")
     for key in ("title","palette","subtitle"):

@@ -42,7 +42,11 @@ def run():
     imp=subs.add_parser("import-svg")
     imp.add_argument("source",type=Path)
     imp.add_argument("--name",required=True)
+    from . import studio
+    studio.register(subs)
     args = parser.parse_args()
+    if args.action in studio.ACTIONS:
+        return studio.export(args)
     if args.action=="import-svg":
         from .catalog import import_svg
         return import_svg(args.source,args.name)

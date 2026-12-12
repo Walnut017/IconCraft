@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "title": "储能调度流程",
+  "scene": "ppt",
+  "style": "linear-dark",
+  "layout": "process-flow",
+  "items": [
+    {"label":"预测负荷","icon":"lucide/chart-line","description":"估算次日用电曲线。"},
+    {"label":"核对容量","icon":"lucide/search","description":"检查剩余电量和可调功率。"},
+    {"label":"下发计划","icon":"lucide/target","description":"明确充放电时段与目标。"}
+  ]
+}
