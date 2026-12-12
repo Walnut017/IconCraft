@@ -1,0 +1,1088 @@
+{
+ "增长飞轮": [
+  "refresh-cw",
+  "trending-up",
+  "rocket"
+ ],
+ "业务增长": [
+  "refresh-cw",
+  "trending-up",
+  "rocket"
+ ],
+ "持续增长": [
+  "refresh-cw",
+  "trending-up",
+  "rocket"
+ ],
+ "裂变增长": [
+  "refresh-cw",
+  "trending-up",
+  "rocket"
+ ],
+ "增长引擎": [
+  "refresh-cw",
+  "trending-up",
+  "rocket"
+ ],
+ "复利增长": [
+  "refresh-cw",
+  "trending-up",
+  "rocket"
+ ],
+ "避坑指南": [
+  "triangle-alert",
+  "shield-alert",
+  "compass"
+ ],
+ "风险提示": [
+  "triangle-alert",
+  "shield-alert",
+  "compass"
+ ],
+ "风险预警": [
+  "triangle-alert",
+  "shield-alert",
+  "compass"
+ ],
+ "常见误区": [
+  "triangle-alert",
+  "shield-alert",
+  "compass"
+ ],
+ "风险防范": [
+  "triangle-alert",
+  "shield-alert",
+  "compass"
+ ],
+ "新手避坑": [
+  "triangle-alert",
+  "shield-alert",
+  "compass"
+ ],
+ "AI智能体": [
+  "sparkles",
+  "bot",
+  "cpu",
+  "workflow"
+ ],
+ "智能助手": [
+  "sparkles",
+  "bot",
+  "cpu",
+  "workflow"
+ ],
+ "人工智能": [
+  "sparkles",
+  "bot",
+  "cpu",
+  "workflow"
+ ],
+ "AI助手": [
+  "sparkles",
+  "bot",
+  "cpu",
+  "workflow"
+ ],
+ "智能体编排": [
+  "sparkles",
+  "bot",
+  "cpu",
+  "workflow"
+ ],
+ "大模型应用": [
+  "sparkles",
+  "bot",
+  "cpu",
+  "workflow"
+ ],
+ "降本增效": [
+  "trending-down",
+  "zap",
+  "coins"
+ ],
+ "成本压缩": [
+  "trending-down",
+  "zap",
+  "coins"
+ ],
+ "节约成本": [
+  "trending-down",
+  "zap",
+  "coins"
+ ],
+ "控制成本": [
+  "trending-down",
+  "zap",
+  "coins"
+ ],
+ "开源节流": [
+  "trending-down",
+  "zap",
+  "coins"
+ ],
+ "降低成本": [
+  "trending-down",
+  "zap",
+  "coins"
+ ],
+ "核心痛点": [
+  "target",
+  "flame",
+  "circle-alert"
+ ],
+ "用户痛点": [
+  "target",
+  "flame",
+  "circle-alert"
+ ],
+ "问题聚焦": [
+  "target",
+  "flame",
+  "circle-alert"
+ ],
+ "关键问题": [
+  "target",
+  "flame",
+  "circle-alert"
+ ],
+ "难点剖析": [
+  "target",
+  "flame",
+  "circle-alert"
+ ],
+ "主要矛盾": [
+  "target",
+  "flame",
+  "circle-alert"
+ ],
+ "方法论": [
+  "layers",
+  "compass",
+  "book-open"
+ ],
+ "实践指南": [
+  "layers",
+  "compass",
+  "book-open"
+ ],
+ "实操手册": [
+  "layers",
+  "compass",
+  "book-open"
+ ],
+ "操作指南": [
+  "layers",
+  "compass",
+  "book-open"
+ ],
+ "知识体系": [
+  "layers",
+  "compass",
+  "book-open"
+ ],
+ "技术指南": [
+  "layers",
+  "compass",
+  "book-open"
+ ],
+ "私域沉淀": [
+  "magnet",
+  "users",
+  "lock"
+ ],
+ "私域运营": [
+  "magnet",
+  "users",
+  "lock"
+ ],
+ "用户留存": [
+  "magnet",
+  "users",
+  "lock"
+ ],
+ "客户留存": [
+  "magnet",
+  "users",
+  "lock"
+ ],
+ "社群运营": [
+  "magnet",
+  "users",
+  "lock"
+ ],
+ "粉丝运营": [
+  "magnet",
+  "users",
+  "lock"
+ ],
+ "爆款拆解": [
+  "flame",
+  "sparkles",
+  "scissors"
+ ],
+ "热点解析": [
+  "flame",
+  "sparkles",
+  "scissors"
+ ],
+ "爆款分析": [
+  "flame",
+  "sparkles",
+  "scissors"
+ ],
+ "热点拆解": [
+  "flame",
+  "sparkles",
+  "scissors"
+ ],
+ "内容拆解": [
+  "flame",
+  "sparkles",
+  "scissors"
+ ],
+ "爆文复盘": [
+  "flame",
+  "sparkles",
+  "scissors"
+ ],
+ "战略落地": [
+  "rocket",
+  "target",
+  "flag"
+ ],
+ "战略目标": [
+  "rocket",
+  "target",
+  "flag"
+ ],
+ "战略规划": [
+  "rocket",
+  "target",
+  "flag"
+ ],
+ "目标达成": [
+  "rocket",
+  "target",
+  "flag"
+ ],
+ "市场突破": [
+  "rocket",
+  "target",
+  "flag"
+ ],
+ "品牌升级": [
+  "rocket",
+  "target",
+  "flag"
+ ],
+ "行业领先": [
+  "trophy",
+  "crown",
+  "award"
+ ],
+ "竞争优势": [
+  "trophy",
+  "crown",
+  "award"
+ ],
+ "荣誉展示": [
+  "trophy",
+  "crown",
+  "award"
+ ],
+ "标杆案例": [
+  "trophy",
+  "crown",
+  "award"
+ ],
+ "成果展示": [
+  "trophy",
+  "crown",
+  "award"
+ ],
+ "优秀案例": [
+  "trophy",
+  "crown",
+  "award"
+ ],
+ "合作共赢": [
+  "handshake",
+  "puzzle",
+  "users"
+ ],
+ "生态合作": [
+  "handshake",
+  "puzzle",
+  "users"
+ ],
+ "战略合作": [
+  "handshake",
+  "puzzle",
+  "users"
+ ],
+ "资源整合": [
+  "handshake",
+  "puzzle",
+  "users"
+ ],
+ "跨界合作": [
+  "handshake",
+  "puzzle",
+  "users"
+ ],
+ "协同发展": [
+  "handshake",
+  "puzzle",
+  "users"
+ ],
+ "算法优化": [
+  "brain-circuit",
+  "cpu",
+  "code"
+ ],
+ "神经网络模型": [
+  "brain-circuit",
+  "cpu",
+  "code"
+ ],
+ "深度学习": [
+  "brain-circuit",
+  "cpu",
+  "code"
+ ],
+ "模型训练": [
+  "brain-circuit",
+  "cpu",
+  "code"
+ ],
+ "算力支撑": [
+  "brain-circuit",
+  "cpu",
+  "code"
+ ],
+ "智能算法": [
+  "brain-circuit",
+  "cpu",
+  "code"
+ ],
+ "自动化流程": [
+  "workflow",
+  "git-branch",
+  "blocks"
+ ],
+ "业务流程": [
+  "workflow",
+  "git-branch",
+  "blocks"
+ ],
+ "流程优化": [
+  "workflow",
+  "git-branch",
+  "blocks"
+ ],
+ "工作流编排": [
+  "workflow",
+  "git-branch",
+  "blocks"
+ ],
+ "流程再造": [
+  "workflow",
+  "git-branch",
+  "blocks"
+ ],
+ "业务协同": [
+  "workflow",
+  "git-branch",
+  "blocks"
+ ],
+ "数据治理": [
+  "database",
+  "cloud",
+  "layers"
+ ],
+ "数据中台": [
+  "database",
+  "cloud",
+  "layers"
+ ],
+ "数据资产": [
+  "database",
+  "cloud",
+  "layers"
+ ],
+ "数据底座": [
+  "database",
+  "cloud",
+  "layers"
+ ],
+ "数据管理": [
+  "database",
+  "cloud",
+  "layers"
+ ],
+ "数据整合": [
+  "database",
+  "cloud",
+  "layers"
+ ],
+ "数据看板": [
+  "chart-line",
+  "gauge",
+  "chart-bar"
+ ],
+ "运营分析": [
+  "chart-line",
+  "gauge",
+  "chart-bar"
+ ],
+ "数据洞察": [
+  "chart-line",
+  "gauge",
+  "chart-bar"
+ ],
+ "数据可视化": [
+  "chart-line",
+  "gauge",
+  "chart-bar"
+ ],
+ "经营分析": [
+  "chart-line",
+  "gauge",
+  "chart-bar"
+ ],
+ "数据报告": [
+  "chart-line",
+  "gauge",
+  "chart-bar"
+ ],
+ "转化漏斗": [
+  "filter",
+  "chart-line",
+  "target"
+ ],
+ "销售转化": [
+  "filter",
+  "chart-line",
+  "target"
+ ],
+ "转化率提升": [
+  "filter",
+  "chart-line",
+  "target"
+ ],
+ "用户转化": [
+  "filter",
+  "chart-line",
+  "target"
+ ],
+ "精准触达": [
+  "filter",
+  "chart-line",
+  "target"
+ ],
+ "线索筛选": [
+  "filter",
+  "chart-line",
+  "target"
+ ],
+ "品牌传播": [
+  "megaphone",
+  "share",
+  "forward"
+ ],
+ "内容分发": [
+  "megaphone",
+  "share",
+  "forward"
+ ],
+ "营销推广": [
+  "megaphone",
+  "share",
+  "forward"
+ ],
+ "口碑传播": [
+  "megaphone",
+  "share",
+  "forward"
+ ],
+ "活动推广": [
+  "megaphone",
+  "share",
+  "forward"
+ ],
+ "品牌推广": [
+  "megaphone",
+  "share",
+  "forward"
+ ],
+ "消息通知": [
+  "bell",
+  "message-circle",
+  "mail"
+ ],
+ "消息推送": [
+  "bell",
+  "message-circle",
+  "mail"
+ ],
+ "最新动态": [
+  "bell",
+  "message-circle",
+  "mail"
+ ],
+ "公告提醒": [
+  "bell",
+  "message-circle",
+  "mail"
+ ],
+ "活动通知": [
+  "bell",
+  "message-circle",
+  "mail"
+ ],
+ "更新提醒": [
+  "bell",
+  "message-circle",
+  "mail"
+ ],
+ "福利放送": [
+  "gift",
+  "ticket",
+  "tag"
+ ],
+ "限时优惠": [
+  "gift",
+  "ticket",
+  "tag"
+ ],
+ "促销活动": [
+  "gift",
+  "ticket",
+  "tag"
+ ],
+ "读者福利": [
+  "gift",
+  "ticket",
+  "tag"
+ ],
+ "会员权益": [
+  "gift",
+  "ticket",
+  "tag"
+ ],
+ "优惠活动": [
+  "gift",
+  "ticket",
+  "tag"
+ ],
+ "PDF白皮书": [
+  "file-text",
+  "book-open",
+  "bookmark"
+ ],
+ "行业白皮书": [
+  "file-text",
+  "book-open",
+  "bookmark"
+ ],
+ "白皮书": [
+  "file-text",
+  "book-open",
+  "bookmark"
+ ],
+ "研究报告": [
+  "file-text",
+  "book-open",
+  "bookmark"
+ ],
+ "专题报告": [
+  "file-text",
+  "book-open",
+  "bookmark"
+ ],
+ "年度报告": [
+  "file-text",
+  "book-open",
+  "bookmark"
+ ],
+ "PPT汇报": [
+  "presentation",
+  "chart-bar",
+  "target"
+ ],
+ "项目汇报": [
+  "presentation",
+  "chart-bar",
+  "target"
+ ],
+ "工作汇报": [
+  "presentation",
+  "chart-bar",
+  "target"
+ ],
+ "成果汇报": [
+  "presentation",
+  "chart-bar",
+  "target"
+ ],
+ "方案汇报": [
+  "presentation",
+  "chart-bar",
+  "target"
+ ],
+ "述职报告": [
+  "presentation",
+  "chart-bar",
+  "target"
+ ],
+ "行动清单": [
+  "list-checks",
+  "circle-check",
+  "stamp"
+ ],
+ "任务清单": [
+  "list-checks",
+  "circle-check",
+  "stamp"
+ ],
+ "重点任务": [
+  "list-checks",
+  "circle-check",
+  "stamp"
+ ],
+ "交付验收": [
+  "list-checks",
+  "circle-check",
+  "stamp"
+ ],
+ "质量把关": [
+  "list-checks",
+  "circle-check",
+  "stamp"
+ ],
+ "审批流程": [
+  "list-checks",
+  "circle-check",
+  "stamp"
+ ],
+ "预算管理": [
+  "wallet",
+  "coins",
+  "calculator"
+ ],
+ "资金管理": [
+  "wallet",
+  "coins",
+  "calculator"
+ ],
+ "财务管理": [
+  "wallet",
+  "coins",
+  "calculator"
+ ],
+ "成本管理": [
+  "wallet",
+  "coins",
+  "calculator"
+ ],
+ "运营预算": [
+  "wallet",
+  "coins",
+  "calculator"
+ ],
+ "资金保障": [
+  "wallet",
+  "coins",
+  "calculator"
+ ],
+ "合规管理": [
+  "scale",
+  "shield",
+  "stamp"
+ ],
+ "规范管理": [
+  "scale",
+  "shield",
+  "stamp"
+ ],
+ "合规审计": [
+  "scale",
+  "shield",
+  "stamp"
+ ],
+ "制度保障": [
+  "scale",
+  "shield",
+  "stamp"
+ ],
+ "制度建设": [
+  "scale",
+  "shield",
+  "stamp"
+ ],
+ "依法合规": [
+  "scale",
+  "shield",
+  "stamp"
+ ],
+ "人才培养": [
+  "graduation-cap",
+  "book-open",
+  "lightbulb"
+ ],
+ "知识分享": [
+  "graduation-cap",
+  "book-open",
+  "lightbulb"
+ ],
+ "学习成长": [
+  "graduation-cap",
+  "book-open",
+  "lightbulb"
+ ],
+ "教育培训": [
+  "graduation-cap",
+  "book-open",
+  "lightbulb"
+ ],
+ "学习路径": [
+  "graduation-cap",
+  "book-open",
+  "lightbulb"
+ ],
+ "经验分享": [
+  "graduation-cap",
+  "book-open",
+  "lightbulb"
+ ],
+ "内容创作": [
+  "mic",
+  "video",
+  "camera"
+ ],
+ "视频制作": [
+  "mic",
+  "video",
+  "camera"
+ ],
+ "短视频": [
+  "mic",
+  "video",
+  "camera"
+ ],
+ "视频号": [
+  "mic",
+  "video",
+  "camera"
+ ],
+ "直播预告": [
+  "mic",
+  "video",
+  "camera"
+ ],
+ "影像记录": [
+  "mic",
+  "video",
+  "camera"
+ ],
+ "数据安全": [
+  "fingerprint",
+  "lock",
+  "shield-alert"
+ ],
+ "身份认证": [
+  "fingerprint",
+  "lock",
+  "shield-alert"
+ ],
+ "隐私保护": [
+  "fingerprint",
+  "lock",
+  "shield-alert"
+ ],
+ "信息安全": [
+  "fingerprint",
+  "lock",
+  "shield-alert"
+ ],
+ "安全防护": [
+  "fingerprint",
+  "lock",
+  "shield-alert"
+ ],
+ "账号安全": [
+  "fingerprint",
+  "lock",
+  "shield-alert"
+ ],
+ "互联互通": [
+  "git-merge",
+  "arrow-left-right",
+  "workflow"
+ ],
+ "双向协同": [
+  "git-merge",
+  "arrow-left-right",
+  "workflow"
+ ],
+ "资源调配": [
+  "git-merge",
+  "arrow-left-right",
+  "workflow"
+ ],
+ "数据交换": [
+  "git-merge",
+  "arrow-left-right",
+  "workflow"
+ ],
+ "数据互通": [
+  "git-merge",
+  "arrow-left-right",
+  "workflow"
+ ],
+ "融合发展": [
+  "git-merge",
+  "arrow-left-right",
+  "workflow"
+ ],
+ "组织协同": [
+  "users",
+  "network",
+  "user-check"
+ ],
+ "团队建设": [
+  "users",
+  "network",
+  "user-check"
+ ],
+ "组织管理": [
+  "users",
+  "network",
+  "user-check"
+ ],
+ "团队协作": [
+  "users",
+  "network",
+  "user-check"
+ ],
+ "客户服务": [
+  "users",
+  "network",
+  "user-check"
+ ],
+ "人员管理": [
+  "users",
+  "network",
+  "user-check"
+ ],
+ "未来展望": [
+  "compass",
+  "telescope",
+  "radar"
+ ],
+ "趋势洞察": [
+  "compass",
+  "telescope",
+  "radar"
+ ],
+ "行业洞察": [
+  "compass",
+  "telescope",
+  "radar"
+ ],
+ "发展趋势": [
+  "compass",
+  "telescope",
+  "radar"
+ ],
+ "前景展望": [
+  "compass",
+  "telescope",
+  "radar"
+ ],
+ "市场洞察": [
+  "compass",
+  "telescope",
+  "radar"
+ ],
+ "项目进度": [
+  "calendar",
+  "milestone",
+  "clock"
+ ],
+ "时间节点": [
+  "calendar",
+  "milestone",
+  "clock"
+ ],
+ "实施计划": [
+  "calendar",
+  "milestone",
+  "clock"
+ ],
+ "推进计划": [
+  "calendar",
+  "milestone",
+  "clock"
+ ],
+ "年度计划": [
+  "calendar",
+  "milestone",
+  "clock"
+ ],
+ "进度管理": [
+  "calendar",
+  "milestone",
+  "clock"
+ ],
+ "视觉设计": [
+  "palette",
+  "pen-tool",
+  "layers"
+ ],
+ "平面设计": [
+  "palette",
+  "pen-tool",
+  "layers"
+ ],
+ "品牌设计": [
+  "palette",
+  "pen-tool",
+  "layers"
+ ],
+ "排版设计": [
+  "palette",
+  "pen-tool",
+  "layers"
+ ],
+ "设计规范": [
+  "palette",
+  "pen-tool",
+  "layers"
+ ],
+ "艺术创作": [
+  "palette",
+  "pen-tool",
+  "layers"
+ ],
+ "能源转型": [
+  "zap",
+  "battery",
+  "sun"
+ ],
+ "清洁能源": [
+  "zap",
+  "battery",
+  "sun"
+ ],
+ "绿色能源": [
+  "zap",
+  "battery",
+  "sun"
+ ],
+ "能源管理": [
+  "zap",
+  "battery",
+  "sun"
+ ],
+ "能源优化": [
+  "zap",
+  "battery",
+  "sun"
+ ],
+ "新能源": [
+  "zap",
+  "battery",
+  "sun"
+ ],
+ "绿色低碳": [
+  "leaf",
+  "globe",
+  "trending-down"
+ ],
+ "低碳发展": [
+  "leaf",
+  "globe",
+  "trending-down"
+ ],
+ "可持续发展": [
+  "leaf",
+  "globe",
+  "trending-down"
+ ],
+ "绿色发展": [
+  "leaf",
+  "globe",
+  "trending-down"
+ ],
+ "碳中和": [
+  "leaf",
+  "globe",
+  "trending-down"
+ ],
+ "气候行动": [
+  "leaf",
+  "globe",
+  "trending-down"
+ ],
+ "建筑节能": [
+  "building",
+  "gauge",
+  "wrench"
+ ],
+ "公共建筑节能": [
+  "building",
+  "gauge",
+  "wrench"
+ ],
+ "楼宇运维": [
+  "building",
+  "gauge",
+  "wrench"
+ ],
+ "工程管理": [
+  "building",
+  "gauge",
+  "wrench"
+ ],
+ "智慧建筑": [
+  "building",
+  "gauge",
+  "wrench"
+ ],
+ "机房管理": [
+  "building",
+  "gauge",
+  "wrench"
+ ],
+ "档案治理": [
+  "archive",
+  "file-text",
+  "lock"
+ ],
+ "数字档案": [
+  "archive",
+  "file-text",
+  "lock"
+ ],
+ "电子文件管理": [
+  "archive",
+  "file-text",
+  "lock"
+ ],
+ "档案安全": [
+  "archive",
+  "file-text",
+  "lock"
+ ],
+ "资料管理": [
+  "archive",
+  "file-text",
+  "lock"
+ ],
+ "数字档案管理": [
+  "archive",
+  "file-text",
+  "lock"
+ ]
+}

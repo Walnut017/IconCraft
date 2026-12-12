@@ -9,6 +9,19 @@ Offline SVG selection, visual comparison and export for local AI agents.
 
 同样是“建筑废弃物资源化”，运输用货车，分选处置用处理厂，再生利用落到砖墙。上排适合白底技术图解，下排适合需要更重轮廓的版面。最终选哪一排，取决于图标在成稿中的实际大小与层次。图示使用 [Tabler](data/outline.LICENSE) 与 [Phosphor](data/duotone.LICENSE) 的图形，配色已调整。
 
+## Milestone 1 · 中文隐喻检索
+
+离线核心共 498 枚 SVG。原有 128 枚仍使用 outline / duotone，另有 lucide 205 枚、tabler-outline 45 枚、tabler-filled 60 枚、phosphor 60 枚。各包独立注册。后文旧版数字仅指兼容子集。
+
+```sh
+python -m iconcraft search "如何打造增长飞轮"
+python -m iconcraft preview "AI智能体" --family lucide --out ai.svg
+python -m iconcraft render examples/semantic.json --out build/story
+python -m iconcraft import-svg local.svg --name local-mark
+```
+
+[示例简报](examples/semantic.json) · [隐喻表](data/metaphors.json) · [回归集](tests/queries.txt) · [维护说明](docs/packs.md)
+
 ## v0.3 · 图标艺术设计工作台
 
 ![两套风格六种概念](examples/art.png)

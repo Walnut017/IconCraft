@@ -1,7 +1,13 @@
 {
   "concepts.txt": "219d53c50c6935b4883499f1e162004fd4b5476fe570486c3a504b1f31047370",
+  "concepts_core.json": "e19295246b980aafdabfb5a730bfcc44f06229326cd1e0ec2b3809b2fff0d1f0",
   "duotone.LICENSE": "b5b1f1da112d18ea2147decfd48ddc1bf2b5aeb6c265381579340e95b15a2bb2",
   "duotone.json": "050238abbd0e8a29c30399a0cbccf71b2d6b20741ff45eeda6398ec558f91235",
+  "metaphors.json": "fb6b161e62ca66e863e4b716ceb1866f79bb2598190430447df95de49cf7ba14",
   "outline.LICENSE": "b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db",
-  "outline.json": "c8b3bc8d52cd97a8a85ee8d360bfc1518a9d24501b5186c5491e0a79ba9368b4"
+  "outline.json": "c8b3bc8d52cd97a8a85ee8d360bfc1518a9d24501b5186c5491e0a79ba9368b4",
+  "packs/lucide.json": "3d6ce725b03f0c70acfedb18eba6396ae406177b2af3d4f8c7dc736b2f12233a",
+  "packs/phosphor.json": "90de40b2c17abb118f1e65436d2b76372e6e34b010df3eb71dd212fed7c7e180",
+  "packs/tabler-filled.json": "20a395984d9458fcaecd4089531868e31d5949a478ffcc3715ee9b20cc458b3a",
+  "packs/tabler-outline.json": "e6ef804521089a40c8e850bfb6165e2a93be0255697d91b58e548695f3bb4ed1"
 }

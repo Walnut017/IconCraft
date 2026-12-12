@@ -61,7 +61,7 @@ class Catalog:
 
         def read(name):
             path = root/name
-            if not path.is_file() or path.resolve().parent != root.resolve():
+            if not path.is_file() or not path.resolve().is_relative_to(root.resolve()):
                 raise Problem("ASSET_MISSING", name)
             raw = path.read_bytes()
             if digest(raw) != hashes.get(name):
@@ -86,6 +86,32 @@ class Catalog:
                 validate(svg, size)
                 uid = family + "/" + key
                 self.icons[uid] = Icon(uid, label, tuple(dict.fromkeys(row)), svg)
+
+        self.assets = dict(self.icons)
+        self.packs = {f:dict(package=p,version=v,license="MIT",native_style=f)
+                      for f,(p,v,_) in FAMILIES.items()}
+        self.labels = json.loads(read("concepts_core.json"))
+        self.metaphors = json.loads(read("metaphors.json"))
+        for path in hashes:
+            if not re.fullmatch(r"packs/[a-z0-9-]+\.json",path):
+                continue
+            family = Path(path).stem
+            pack = json.loads(read(path))
+            if family in self.packs or pack["license"] not in ("ISC","MIT","Apache-2.0") or not pack["notice"]:
+                raise Problem("LICENSE_BLOCKED",family)
+            self.notices[family] = pack.pop("notice")
+            files = pack.pop("files")
+            self.packs[family] = pack
+            for key,svg in files.items():
+                if not re.fullmatch("[a-z0-9-]+",key):
+                    raise Problem("INVALID_ID",key)
+                validate_svg_v2(svg)
+                label = self.labels.get(key,key)
+                uid = family+"/"+key
+                self.assets[uid] = Icon(uid,label,(key,label),svg)
+        self.metadata = {uid:dict(self.packs[uid.split("/")[0]],
+                              viewBox=validate_svg_v2(item.svg).get("viewBox"))
+                         for uid,item in self.assets.items()}
 
 
 _ID = r"[A-Za-z0-9_-]+"
@@ -178,3 +204,23 @@ def namespace_svg_ids(svg_text: str, prefix: str) -> str:
                 node.set(k,"url(#"+start+v[5:])
     root.set("xmlns",NS[1:-1])
     return ET.tostring(root, encoding="unicode")
+
+def import_svg(path: Path, name: str, folder=None):
+    if not re.fullmatch("[a-z0-9][a-z0-9-]{0,62}",name) or path.stat().st_size>500000:
+        raise Problem("INVALID_ID",name)
+    node = validate_svg_v2(path.read_text("utf8"))
+    box = node.get("viewBox") or "0 0 "+node.get("width","")+" "+node.get("height","")
+    values = [float(x) for x in box.replace(","," ").split()]
+    if len(values)!=4 or min(values[2:])<=0 or any(not abs(x)<1e6 for x in values):
+        raise Problem("INVALID_SVG","viewBox")
+    node.set("viewBox"," ".join(f"{n:g}" for n in values))
+    for el in node.iter():
+        el.tag = el.tag.removeprefix(NS)
+    raw = namespace_svg_ids(ET.tostring(node,encoding="unicode"),name)
+    validate_svg_v2(raw)
+    folder = folder or Path.home()/".iconcraft"/"custom"
+    folder.mkdir(parents=True,exist_ok=True)
+    dest = folder/(name+".svg")
+    with dest.open("x",encoding="utf8",newline="\n") as f:
+        f.write(raw)
+    return dict(id="custom/"+name,path=str(dest),license="USER_REVIEW",sha256=digest(raw.encode()))

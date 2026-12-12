@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "title": "从问题到增长",
+  "concepts": [
+    "核心痛点",
+    "方法论",
+    "AI智能体",
+    "增长飞轮"
+  ],
+  "family": "lucide",
+  "choices": {
+    "核心痛点": "lucide/target",
+    "方法论": "lucide/layers",
+    "AI智能体": "lucide/bot",
+    "增长飞轮": "lucide/rocket"
+  }
+}

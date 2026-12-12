@@ -20,3 +20,6 @@ Before committing to a style, run python -m iconcraft compare BRIEF --medium mob
 
 ## Art direction
 Read [the art guide](docs/art.md). Use inspect on a local raster reference and optionally a single-icon crop. Confirm palette, whitespace and perceived weight by sight. Render one of the six compound recipes with art when the concept requires relationships. Always check actual minimum size, keep a caption and avoid substitution for engineering diagrams. Run tools/cases.py for matched evaluation briefs. Use panel only with independently completed copies of the same review. Never invent a reviewer identity or declare measured improvement from a preference comparison.
+
+## Semantic selection
+Search before drafting. EXCLUDED vetoes misleading matches. SUGGESTED means review 3–6 metaphors when available; inspect previews, then explicitly set choices in the brief, matching its family to the selected pack. See examples/semantic.json. If packs differ, split the export or choose a consistent pack. Do not equate suggestion scores with correctness. Never publish user imports without a rights check.

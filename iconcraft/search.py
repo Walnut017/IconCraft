@@ -56,22 +56,33 @@ ALIASES = {term: label for label, terms in TERMS.items() for term in terms.split
 
 def rank(cat, query, family="outline", domain="", top=6):
     q = norm(query)
-    if not isinstance(family, str) or family not in FAMILIES or not 1 <= top <= 24:
+    if not isinstance(family, str) or family not in cat.packs or not 1 <= top <= 24:
         raise Problem("INVALID_QUERY", "family or top")
     context = norm(domain) if domain else ""
     result = dict(query=query, family=family, revision=cat.revision,
                   status="REVIEW", reason="no_match", candidates=[])
-    if NEGATIVE.search(q) or re.search(r"非回收|不回收|停止|关闭|未通过|不合规|禁止", q):
-        return dict(result, reason="excluded_meaning")
+    if "非盈利" in q or "非营利" in q or NEGATIVE.search(q) or re.search(r"非回收|不回收|停止|关闭|未通过|不合规|禁止", q):
+        return dict(result,status="EXCLUDED", reason="excluded_meaning")
     if q in ("处置", "利用") and any(t in context for t in ("资产","行政","金融")):
         return dict(result, reason="domain_conflict")
-    if q in ALIASES:
+    from .semantic.metaphors import suggest
+    if family not in FAMILIES:
+        hits=[i for i in cat.assets.values() if i.id.startswith(family+"/") and (q in i.terms or q==i.id)]
+        if len(hits)==1:
+            i=hits[0]
+            return dict(result,status="MATCH",reason="pack",candidates=[dict(id=i.id,label=i.label,exact=True,evidence=[q])])
+    if q in ALIASES and family in FAMILIES:
         item = next(i for i in cat.icons.values()
                     if i.id.startswith(family + "/") and i.label == ALIASES[q])
         hit = dict(id=item.id, label=item.label, score=100, exact=True, evidence=[q,item.label])
         return dict(result, status="MATCH", reason="industry_alias", candidates=[hit])
     if q in ("源网荷储", "虚拟电厂", "车网互动", "资产处置", "行政处置", "电动重卡调度"):
         return dict(result, reason="needs_diagram")
+    options=suggest(cat,q,query,family,top)
+    if options and (family not in FAMILIES or not any(q in i.terms or q==i.id for i in cat.icons.values())):
+        return dict(result,status="SUGGESTED",reason="visual_candidates",candidates=options)
+    if family not in FAMILIES:
+        return result
     industry = any(x in context for x in INDUSTRY)
     ambiguous = any(x in q for x in COMPOUND) or (q in SENSITIVE and not industry)
     items = [i for i in cat.icons.values() if i.id.startswith(family+"/")]

@@ -1,2 +1,2 @@
-"""Offline icon selection, art direction and review."""
-VERSION = "0.3.0"
+"""Offline visual toolkit, Milestone 1."""
+VERSION = "0.3.0+m1"

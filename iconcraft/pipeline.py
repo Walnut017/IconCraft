@@ -41,7 +41,7 @@ def plan(cat, brief):
         selected = row["candidates"][0]["id"] if row["status"] == "MATCH" else None
         if query in choices:
             selected = choices[query]
-            if selected not in [x["id"] for x in row["candidates"]]:
+            if not isinstance(selected,str) or not selected.startswith(family+"/") or selected not in [x["id"] for x in row["candidates"]]:
                 raise Problem("INVALID_ID", query)
             row.update(status="CHOSEN", reason="explicit_choice")
         if selected and selected in seen:
@@ -62,9 +62,9 @@ def render(cat, brief, out, rich=False):
     if out.exists() or out.is_symlink():
         raise Problem("OUTPUT_EXISTS", str(out))
     out.parent.mkdir(parents=True, exist_ok=True)
-    cards = [(cat.icons[r["selected"]],r["query"]) for r in decision["rows"]]
+    cards = [(cat.assets[r["selected"]],r["query"]) for r in decision["rows"]]
     color, title, family = (decision[k] for k in ("color", "title", "family"))
-    pkg, version, _ = FAMILIES[family]
+    pkg,version = cat.packs[family]["package"],cat.packs[family]["version"]
     with TemporaryDirectory(dir=out.parent) as temp:
         folder = Path(temp)/"result"
         folder.mkdir()
@@ -92,7 +92,7 @@ def render(cat, brief, out, rich=False):
             powerpoint(folder/"slides.pptx", title, cards, pngs)
             (folder/"preview.png").write_bytes(raster(sheet(title, cards, color), 1440))
         hashes = {p.name:digest(p.read_bytes()) for p in folder.iterdir()}
-        write("manifest.json", dump(dict(schema_version=1, package=pkg, version=version, license="MIT",
+        write("manifest.json", dump(dict(schema_version=1, package=pkg, version=version, license=cat.packs[family]["license"],
               revision=cat.revision, assets=assets, hashes=hashes, rich=rich)))
         report = verify(cat, folder)
         folder.rename(out)
@@ -112,20 +112,20 @@ def verify(cat, out):
     required = {"ATTRIBUTION.md", "decision.json", "preview.svg", "print.svg"}
     if m["rich"]:
         required.update({"slides.pptx", "wechat.html", "preview.png"})
-    if m["schema_version"] != 1 or m["license"] != "MIT":
+    if m["schema_version"] != 1 or m["license"] not in ("MIT","ISC","Apache-2.0"):
         raise Problem("INTEGRITY", "schema or license")
     if not required <= files.keys() or files != m["hashes"] or m["revision"] != cat.revision:
         raise Problem("INTEGRITY", "artifact set or revision")
     d = json.loads((root/"decision.json").read_bytes())
     family = d["family"]
-    if (m["package"], m["version"]) != FAMILIES[family][:2] or cat.notices[family] not in (root/"ATTRIBUTION.md").read_text("utf8"):
+    if (m["package"], m["version"]) != (cat.packs[family]["package"],cat.packs[family]["version"]) or m["license"]!=cat.packs[family]["license"] or cat.notices[family] not in (root/"ATTRIBUTION.md").read_text("utf8"):
         raise Problem("INTEGRITY", "source or attribution")
     if d["revision"] != cat.revision or d["version"] != VERSION:
         raise Problem("INTEGRITY", "decision version")
     if not m["assets"] or [a["id"] for a in m["assets"]] != [r["selected"] for r in d["rows"]]:
         raise Problem("INTEGRITY", "selection")
     for a in m["assets"]:
-        icon = cat.icons[a["id"]]
+        icon = cat.assets[a["id"]]
         if digest(icon.svg.encode()) != a["source_hash"] or files.get(a["file"]) != digest(paint(icon,d["color"]).encode()):
             raise Problem("INTEGRITY", a["id"])
     return dict(status="VERIFIED", files=len(files), visual_review="UNREVIEWED")
