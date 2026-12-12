@@ -86,3 +86,95 @@ class Catalog:
                 validate(svg, size)
                 uid = family + "/" + key
                 self.icons[uid] = Icon(uid, label, tuple(dict.fromkeys(row)), svg)
+
+
+_ID = r"[A-Za-z0-9_-]+"
+_LOCAL = re.compile(r"url\(#("+_ID+r")\)")
+_XLINK = "{http://www.w3.org/1999/xlink}href"
+_SHAPES = set("svg g path circle ellipse rect line polyline polygon".split())
+_DEFS = set(("defs linearGradient radialGradient stop clipPath mask filter "
+             "feGaussianBlur feDropShadow feOffset feColorMatrix feMerge feMergeNode").split())
+_PAINT = set("fill stroke color flood-color stop-color".split())
+_ATTR = set(("viewBox width height x y x1 y1 x2 y2 cx cy r rx ry fx fy fr d points transform "
+             "opacity fill-opacity stroke-opacity stroke-width stroke-linecap stroke-linejoin "
+             "stroke-dasharray stroke-dashoffset stroke-miterlimit fill-rule clip-rule "
+             "gradientUnits gradientTransform spreadMethod offset stop-opacity "
+             "filterUnits stdDeviation flood-opacity in in2 result dx dy type values "
+             "maskUnits clipPathUnits preserveAspectRatio font-size font-weight font-family "
+             "text-anchor dominant-baseline letter-spacing vector-effect class").split())
+
+
+def _color(value: str) -> bool:
+    if re.fullmatch(r"none|currentColor|#(?:[\da-fA-F]{3}|[\da-fA-F]{6}|[\da-fA-F]{8})", value, re.ASCII):
+        return True
+    m = re.fullmatch(r"rgb(a?)\(([\d., ]+)\)", value, re.ASCII)
+    if not m:
+        return False
+    parts = [s.strip() for s in m[2].split(",")]
+    return (len(parts) == 3 + bool(m[1])
+            and all(re.fullmatch(r"[0-9]{1,3}", p) and int(p)<=255 for p in parts[:3])
+            and (not m[1] or bool(re.fullmatch(r"0|1|0?\.\d+|1\.0+", parts[3]))))
+
+
+def validate_svg_v2(svg: str, *, allow_defs: bool=True, allow_text: bool=False) -> ET.Element:
+    def reject(detail):
+        raise Problem("INVALID_SVG", detail)
+
+    if len(svg)>1_000_000 or re.search(r"<!|<\?|&(?:#|(?!(?:amp|lt|gt|apos|quot);))",svg):
+        reject("declaration, entity or size")
+    try:
+        root = ET.fromstring(svg)
+    except ET.ParseError as exc:
+        raise Problem("INVALID_SVG",str(exc)) from exc
+    if root.tag not in ("svg", NS+"svg"):
+        reject("root")
+    allowed = _SHAPES | (_DEFS if allow_defs else set()) | ({"text","tspan"} if allow_text else set())
+    ids, refs = set(), set()
+    stack = [(root,0)]
+    while stack:
+        node, depth = stack.pop()
+        tag = node.tag.removeprefix(NS)
+        if depth>64 or tag not in allowed:
+            reject(tag)
+        stack.extend((child, depth+1) for child in node)
+        if (node.text or "").strip() and tag not in ("text","tspan"):
+            reject("unexpected text")
+        for key,value in node.items():
+            ref = _LOCAL.fullmatch(value)
+            if key=="id":
+                if not re.fullmatch(_ID,value) or value in ids:
+                    reject("invalid or duplicate ID")
+                ids.add(value)
+            elif key in ("href",_XLINK):
+                if not allow_defs or tag not in ("linearGradient","radialGradient") or not re.fullmatch("#"+_ID,value):
+                    reject("href")
+                refs.add(value[1:])
+            elif ref and allow_defs and key in _PAINT | {"filter","clip-path","mask"}:
+                refs.add(ref[1])
+            elif key in _PAINT:
+                if not _color(value):
+                    reject("paint")
+            elif key not in _ATTR or not re.fullmatch(r"[a-zA-Z0-9 _.,%()+-]+",value) or re.search(r"url\s*\(",value,re.I):
+                reject(key)
+    if refs-ids:
+        reject("missing local definition")
+    return root
+
+
+def namespace_svg_ids(svg_text: str, prefix: str) -> str:
+    """Supply a stable, page-unique slot name for repeated identical fragments."""
+    root = validate_svg_v2(svg_text, allow_text=True)
+    if not re.fullmatch(_ID,prefix):
+        raise Problem("INVALID_SVG","slot name")
+    start = "ic-"+digest(svg_text.encode())[:8]+"-"+prefix+"-"
+    for node in root.iter():
+        node.tag = node.tag.removeprefix(NS)
+        for k,v in list(node.items()):
+            if k=="id":
+                node.set(k,start+v)
+            elif k in ("href",_XLINK):
+                node.set(k,"#"+start+v[1:])
+            elif _LOCAL.fullmatch(v):
+                node.set(k,"url(#"+start+v[5:])
+    root.set("xmlns",NS[1:-1])
+    return ET.tostring(root, encoding="unicode")
