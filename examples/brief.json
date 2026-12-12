@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "domain": "建筑废弃物资源化",
+  "title": "建筑废弃物资源化利用路径",
+  "concepts": [
+    "分类收集",
+    "运输",
+    "分选处置",
+    "再生建材利用"
+  ],
+  "family": "outline",
+  "color": "#164D82"
+}

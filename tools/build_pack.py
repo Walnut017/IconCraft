@@ -38,5 +38,11 @@ def build(paths):
             print(family, len(pack["files"]))
 
 
+    data = ROOT / "data"
+    names = ["concepts.txt"] + [f + ext for f in SOURCES for ext in (".json", ".LICENSE")]
+    lock = {n: hashlib.sha256((data/n).read_bytes()).hexdigest() for n in names}
+    (data / "lock.json").write_text(json.dumps(lock, indent=2, sort_keys=True) + "\n", newline="\n")
+
+
 if __name__ == "__main__":
     build(sys.argv[1:])
