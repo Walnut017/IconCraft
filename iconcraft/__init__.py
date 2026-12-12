@@ -1,2 +1,2 @@
-"""Offline paired icons for agent review."""
-VERSION = "0.1.0"
+"""Offline icon selection and paired review."""
+VERSION = "0.2.0"

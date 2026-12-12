@@ -9,6 +9,7 @@ from .catalog import Catalog, Problem, FAMILIES
 from .media import sheet, raster
 from .pipeline import plan, render, verify, dump
 from .search import rank
+from .review import compare, score, PROFILES
 
 
 def run():
@@ -30,6 +31,12 @@ def run():
             p.add_argument("--out", type=Path, required=True)
             p.add_argument("--rich", action="store_true")
     subs.add_parser("verify").add_argument("folder", type=Path)
+    p = subs.add_parser("compare")
+    p.add_argument("brief", type=Path)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--medium", choices=PROFILES, required=True)
+    p.add_argument("--png", action="store_true")
+    subs.add_parser("score").add_argument("folder", type=Path)
     args = parser.parse_args()
     cat = Catalog()
     if args.action == "doctor":
@@ -48,6 +55,10 @@ def run():
             with args.out.open("xb") as f:
                 f.write(data)
         return result
+    if args.action == "score":
+        return score(args.folder)
+    if args.action == "compare":
+        return compare(cat, json.loads(args.brief.read_bytes()), args.medium, args.out, args.png)
     if args.action == "verify":
         return verify(cat, args.folder)
     brief = json.loads(args.brief.read_bytes())

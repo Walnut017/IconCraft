@@ -22,6 +22,38 @@ def tokens(value):
     return re.findall(r"[a-z0-9]+|[\u3400-\u9fff]+", value)
 
 
+# Grouping by primary catalog label keeps both families in sync.
+TERMS = {
+    "收集":"定点收集 建筑垃圾收集 分类归集",
+    "运输":"渣土运输 建筑垃圾清运 骨料运输 固废转运",
+    "处置":"资源化处理厂 固废处理厂 再生骨料生产线",
+    "利用":"再生砌块 透水砖 再生路面砖",
+    "回收":"材料回收 废料回收 资源再利用",
+    "储能":"电化学储能 储能电池 储能系统 削峰储能",
+    "太阳能":"分布式光伏 屋顶光伏 光伏发电",
+    "风能":"风力发电 风电场 海上风电",
+    "充电":"充电桩 充电设施 车辆充电",
+    "电网":"电网接入 配电网络 并网",
+    "制冷":"冷水机组 集中供冷 冷冻站",
+    "热源":"集中供热 供暖 热源站",
+    "温度":"供水温度 回水温度 室内温度",
+    "运维":"设备检修 预防性维护 机房运维",
+    "归档":"电子归档 竣工归档 文件归档",
+    "查询":"档案检索 全文检索 档案查询",
+    "隐私":"访问控制 数据加密 权限锁定",
+    "审核":"专项审计 竣工验收 合规审查",
+    "成本":"专项债资金 建设投资 运营成本",
+    "核算":"碳核算 能耗核算 成本核算",
+    "统计":"能耗统计 排放统计 用能分析",
+    "占比":"能源结构 用能占比 排放构成",
+    "下降":"能耗下降 碳排放下降 碳减排",
+    "仓储":"原料仓库 成品仓库 骨料仓储",
+    "建筑":"办公楼 商业建筑 公共楼宇",
+    "路线":"运输路线 行车路线 路径规划",
+}
+ALIASES = {term: label for label, terms in TERMS.items() for term in terms.split()}
+
+
 def rank(cat, query, family="outline", domain="", top=6):
     q = norm(query)
     if not isinstance(family, str) or family not in FAMILIES or not 1 <= top <= 24:
@@ -29,8 +61,17 @@ def rank(cat, query, family="outline", domain="", top=6):
     context = norm(domain) if domain else ""
     result = dict(query=query, family=family, revision=cat.revision,
                   status="REVIEW", reason="no_match", candidates=[])
-    if NEGATIVE.search(q):
+    if NEGATIVE.search(q) or re.search(r"非回收|不回收|停止|关闭|未通过|不合规|禁止", q):
         return dict(result, reason="excluded_meaning")
+    if q in ("处置", "利用") and any(t in context for t in ("资产","行政","金融")):
+        return dict(result, reason="domain_conflict")
+    if q in ALIASES:
+        item = next(i for i in cat.icons.values()
+                    if i.id.startswith(family + "/") and i.label == ALIASES[q])
+        hit = dict(id=item.id, label=item.label, score=100, exact=True, evidence=[q,item.label])
+        return dict(result, status="MATCH", reason="industry_alias", candidates=[hit])
+    if q in ("源网荷储", "虚拟电厂", "车网互动", "资产处置", "行政处置", "电动重卡调度"):
+        return dict(result, reason="needs_diagram")
     industry = any(x in context for x in INDUSTRY)
     ambiguous = any(x in q for x in COMPOUND) or (q in SENSITIVE and not industry)
     items = [i for i in cat.icons.values() if i.id.startswith(family+"/")]

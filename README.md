@@ -9,9 +9,18 @@ Offline SVG selection, visual comparison and export for local AI agents.
 
 同样是“建筑废弃物资源化”，运输用货车，分选处置用处理厂，再生利用落到砖墙。上排适合白底技术图解，下排适合需要更重轮廓的版面。最终选哪一排，取决于图标在成稿中的实际大小与层次。图示使用 [Tabler](data/outline.LICENSE) 与 [Phosphor](data/duotone.LICENSE) 的图形，配色已调整。
 
+## v0.2 · 同一内容，两套方案
+
+```sh
+python -m iconcraft compare examples/brief.json --medium mobile --out build/pair
+python -m iconcraft score build/pair
+```
+
+两条命令之间需要评审者查看 A.svg、B.svg，填写 review.json 中的 reviewer、两条 observations 和各项 1–5 分。未填返回 3。可选 --png 需要渲染扩展。详见[视觉评测与复现](docs/review.md)。新增 80 个中文行业短语，仍为 64 组图形。旧版验证报告仅对应 0.1。
+
 ## 先跑一个例子
 
-v0.1.0 基础版。下载完整仓库，在根目录用 Python 3.11+ 执行。核心不需要 pip、Node、联网、会员、API Key 或模型。建议 Python 3.12。Windows 也可用 `py -3.12` 替换 `python`。
+v0.2.0。下载完整仓库，在根目录用 Python 3.11+ 执行。核心不需要 pip、Node、联网、会员、API Key 或模型。建议 Python 3.12。Windows 也可用 `py -3.12` 替换 `python`。
 
 ```sh
 python -m iconcraft doctor

@@ -21,8 +21,8 @@ def frame(svg, x, y, size):
             + body.split("</svg>")[0] + "</g>")
 
 
-def sheet(title, cards, color, print_mode=False):
-    cols = min(4, len(cards))
+def sheet(title, cards, color, print_mode=False, *, blind=False, columns=4):
+    cols = min(columns, len(cards))
     width = 64 + cols*240
     height = 130 + 185*((len(cards)+cols-1)//cols)
     dims = (f'width="180mm" height="{180*height/width:.3f}mm"' if print_mode
@@ -39,7 +39,7 @@ def sheet(title, cards, color, print_mode=False):
                   f'<text x="10" y="27" font-size="14" fill="{color}">{idx+1:02}</text>',
                   frame(paint(icon, color), 86, 22, 68),
                   f'<text x="120" y="125" font-size="{min(21,210/max(1,len(caption))):.1f}" text-anchor="middle">{escape(caption)}</text>']
-        if not print_mode:
+        if not print_mode and not blind:
             parts.append(f'<text x="120" y="149" text-anchor="middle" font-size="13" fill="#53697a">{icon.id}</text>')
         parts.append('</g>')
     return ''.join(parts) + '</g></svg>\n'
