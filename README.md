@@ -9,6 +9,21 @@ Offline SVG selection, visual comparison and export for local AI agents.
 
 同样是“建筑废弃物资源化”，运输用货车，分选处置用处理厂，再生利用落到砖墙。上排适合白底技术图解，下排适合需要更重轮廓的版面。最终选哪一排，取决于图标在成稿中的实际大小与层次。图示使用 [Tabler](data/outline.LICENSE) 与 [Phosphor](data/duotone.LICENSE) 的图形，配色已调整。
 
+## v0.3 · 图标艺术设计工作台
+
+![两套风格六种概念](examples/art.png)
+
+从左到右为源网荷储、虚拟电厂、车网互动、电动重卡调度、建筑垃圾资源化、数字档案治理。上排 [Tabler](data/outline.LICENSE)，下排 [Phosphor](data/duotone.LICENSE)，颜色与组合已调整。图示表达概念，不能直接当作工程接线图。
+
+```sh
+python -m iconcraft art 虚拟电厂 --shape rounded --out build/vpp
+python -m iconcraft art 运输 --primary "#193C61" --accent "#B14726" --weight 1.5 --out build/truck
+python -m iconcraft inspect screenshot.png --crop 10 20 120 120
+python tools/cases.py build/cases
+```
+
+[艺术设计规则、图像分析与多评审操作](docs/art.md)。inspect 需要本地 Pillow。art 与 cases 可加 --png，需安装渲染扩展。多模型通过相同文件独立评审，不调用在线 API。
+
 ## v0.2 · 同一内容，两套方案
 
 ```sh

@@ -49,5 +49,8 @@ jobs:
               export PYTHONPATH=/tmp/deps
               python -m iconcraft render examples/brief.json --rich --out /tmp/full
               python -m iconcraft verify /tmp/full
+              python tools/cases.py /tmp/cases --png
+              python -m iconcraft art 虚拟电厂 --out /tmp/plant --png
+              python -m iconcraft inspect /tmp/plant/icon-640.png --crop 0 0 640 640
               python -m iconcraft compare examples/brief.json --medium mobile --png --out /tmp/paired
             '

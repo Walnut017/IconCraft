@@ -37,7 +37,15 @@ def run():
     p.add_argument("--medium", choices=PROFILES, required=True)
     p.add_argument("--png", action="store_true")
     subs.add_parser("score").add_argument("folder", type=Path)
+    from . import art
+    art.register(subs)
     args = parser.parse_args()
+    if args.action == "art":
+        return art.export(Catalog(), args)
+    if args.action == "inspect":
+        return art.inspect_image(args.path,args.crop)
+    if args.action == "panel":
+        return art.panel(args.folders)
     cat = Catalog()
     if args.action == "doctor":
         return dict(version=VERSION, revision=cat.revision, icons=len(cat.icons),
@@ -77,4 +85,4 @@ if __name__ == "__main__":
         print(dump(dict(error=code, detail=str(exc))), file=sys.stderr)
         sys.exit(3 if code == "REVIEW" else 2)
     print(dump(result), end="")
-    sys.exit(3 if result.get("status") == "REVIEW" else 0)
+    sys.exit(3 if result.get("status") == "REVIEW" and sys.argv[1] != "inspect" else 0)

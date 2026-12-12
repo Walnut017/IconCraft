@@ -17,3 +17,6 @@ Run commands from the directory containing this file. Use absolute paths for the
 ## Paired visual review
 
 Before committing to a style, run python -m iconcraft compare BRIEF --medium mobile --out NEW_FOLDER (or projection / print). Omit choices for comparison. Add --png only if the renderer is installed. Examine A and B at target scale without consulting key.json. Use [the rubric](docs/review.md). Never fill ratings if the images cannot be inspected. Run python -m iconcraft score NEW_FOLDER after recording observations. A REVIEW result requires a revision or a human decision. Apply the chosen family to the original brief before render.
+
+## Art direction
+Read [the art guide](docs/art.md). Use inspect on a local raster reference and optionally a single-icon crop. Confirm palette, whitespace and perceived weight by sight. Render one of the six compound recipes with art when the concept requires relationships. Always check actual minimum size, keep a caption and avoid substitution for engineering diagrams. Run tools/cases.py for matched evaluation briefs. Use panel only with independently completed copies of the same review. Never invent a reviewer identity or declare measured improvement from a preference comparison.

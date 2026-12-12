@@ -1,2 +1,2 @@
-"""Offline icon selection and paired review."""
-VERSION = "0.2.0"
+"""Offline icon selection, art direction and review."""
+VERSION = "0.3.0"
