@@ -1,0 +1,65 @@
+# tabler phosphor preferred_label aliases (synonyms, not word fragments)
+package-import package 收集 分类收集 收运归集 收纳 入库 归集 collection collect
+truck truck 运输 货运 运输车辆 重卡 清运 transport haul
+building-factory factory 处置 工厂 处理厂 工业设施 分选处置 加工厂 生产线 生产 factory
+wall wall 利用 再生建材 再生砖 建材 建筑材料 资源利用 再生建材利用 砖墙 brick
+recycle recycle 回收 循环利用 资源化 资源化利用 循环经济 再生 recycling
+trash trash 废弃物 垃圾 垃圾桶 废物 waste
+building-warehouse warehouse 仓储 仓库 库存 storage
+building-skyscraper buildings 建筑 公共建筑 楼宇 写字楼 building
+home house 住宅 家 居住 房屋 home
+crane crane 塔吊 施工 建设施工 起重机
+helmet hard-hat 安全帽 施工安全 工地
+tools wrench 运维 维修 维护 检修 maintenance
+settings gear 设置 配置 设备 齿轮
+bolt lightning 电力 用电 电能 电气 供电 electricity
+battery-3 battery-high 储能 电池 电量 蓄电池 battery
+sun sun 太阳能 光伏 日照 太阳 solar
+wind wind 风能 风力 风电 风
+plug plug 充电 插头 插座 接电
+car car 汽车 车辆 小汽车
+network network 电网 网络 配电网 grid
+cpu cpu 计算 芯片 处理器 算力
+server hard-drives 服务器 数据中心 主机
+database database 数据库 数据 数据存储
+cloud cloud 云端 云计算 云
+device-desktop desktop 电脑 显示器 终端
+device-mobile device-mobile 手机 移动端
+wifi wifi-high 无线 通信 无线网络
+file-text file-text 文件 文档 报告 档案 电子档案 document
+folder folder 文件夹 目录
+archive archive 归档 档案库 档案管理
+clipboard-check clipboard-text 审核 审计 检查 清单 验收 audit
+shield-check shield-check 安全 合规 保障 风险防控 security
+lock lock 隐私 保密 加密
+search magnifying-glass 查询 检索 搜索 查找
+eye eye 监测 监督 监控 观察
+chart-bar chart-bar 统计 数据分析 柱状图 分析 指标 statistics
+chart-pie chart-pie 占比 构成 比例 饼图
+trending-up trend-up 增长 上升 趋势 增效
+trending-down trend-down 下降 降低 节能 降耗 减排
+coins coins 成本 资金 经济 投资 金融 财务
+calculator calculator 核算 计算器 预算
+users users 团队 用户 人群 人员 公众
+user user 个人 员工 个人用户
+heart heart 公益 关爱 健康 爱心
+leaf leaf 生态 环境 环保 绿色 自然
+tree tree 树木 绿化 森林
+droplet drop 水 水资源 节水 用水 water
+world globe 全球 国际 地球 国际化
+temperature thermometer 温度 气温 热能
+snowflake snowflake 制冷 空调 冷源
+flame fire 热源 供热 热力
+bulb lightbulb 照明 灯泡 创意 创新
+map-pin map-pin 定位 地点 位置 站点
+route path 路线 路径 调度 规划
+clock clock 时间 时长 效率
+calendar calendar 日期 日程 计划 工期
+target target 目标 重点
+award medal 荣誉 奖项 表彰
+certificate certificate 证书 认证 资质
+book book 教育 学习 阅读 培训
+mail envelope 邮件 信封
+phone phone 联系 电话
+camera camera 影像 摄影 照片
+photo image 图片 图像
