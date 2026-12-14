@@ -15,7 +15,7 @@ html, body {
   color: var(--ink-primary);
   font-family: var(--font-body);
   font-size: var(--type-scale-body, 14.5px);
-  line-height: 1.62;
+  line-height: var(--lh-3, 1.62);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -28,7 +28,7 @@ h1, h2, h3, h4, p, ul, ol {
 h1, h2, h3, h4 {
   font-family: var(--font-display);
   color: var(--ink-primary);
-  line-height: 1.16;
+  line-height: var(--lh-1, 1.16);
   letter-spacing: var(--tracking-display, -0.025em);
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -40,11 +40,13 @@ h1 {
 }
 
 h2 {
+  font-family: var(--font-heading, var(--font-display));
   font-size: clamp(22px, 2.2vw, 28px);
   font-weight: 700;
 }
 
 h3 {
+  font-family: var(--font-heading, var(--font-display));
   font-size: 18px;
   font-weight: 680;
 }
@@ -61,6 +63,21 @@ small, .eyebrow {
   font-weight: 700;
   text-transform: uppercase;
   color: var(--ink-muted-on-canvas, var(--ink-muted));
+}
+
+.ic-heading {
+  font-family: var(--font-heading, var(--font-display));
+}
+
+.ic-accent-font {
+  font-family: var(--font-accent, var(--font-display));
+}
+
+.ic-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: 0.12em;
+  line-height: 1.35;
 }
 
 .mono, .metric {
@@ -80,12 +97,12 @@ small, .eyebrow {
   font-size: 0.44em;
   font-weight: 600;
   color: var(--ink-secondary);
-  margin-left: 3px;
+  margin-left: var(--space-1, 4px);
 }
 
 .page {
   position: relative;
-  padding: 56px 64px;
+  padding: var(--space-8, 48px) var(--space-9, 64px);
   max-width: 1440px;
   margin: 0 auto;
   min-width: 0;
@@ -93,12 +110,12 @@ small, .eyebrow {
 
 .page.scene-wechat {
   max-width: 780px;
-  padding: 40px 32px;
+  padding: var(--space-7, 32px) var(--space-6, 28px);
 }
 
 .page.scene-ppt {
   max-width: 1440px;
-  padding: 52px 64px;
+  padding: var(--space-8, 48px) var(--space-9, 64px);
 }
 
 .page.mode-transparent {
@@ -121,7 +138,7 @@ small, .eyebrow {
 
 .surface {
   background: var(--surface-bg);
-  border: 1px solid var(--border-hairline);
+  border: var(--border-size-1, 1px) solid var(--border-hairline);
   box-shadow: var(--shadow-card);
   border-radius: var(--radius-card);
   min-width: 0;
@@ -129,7 +146,7 @@ small, .eyebrow {
 
 .surface-elevated {
   background: var(--surface-elevated);
-  border: 1px solid var(--border-hairline);
+  border: var(--border-size-1, 1px) solid var(--border-hairline);
   box-shadow: inset 0 1px 0 var(--border-highlight-top), var(--shadow-card);
   border-radius: var(--radius-card);
   min-width: 0;
@@ -145,7 +162,7 @@ small, .eyebrow {
   background: var(--surface-glass);
   backdrop-filter: blur(20px) saturate(155%);
   -webkit-backdrop-filter: blur(20px) saturate(155%);
-  border: 1px solid var(--border-hairline);
+  border: var(--border-size-1, 1px) solid var(--border-hairline);
   box-shadow: inset 0 1px 0 var(--border-highlight-top), var(--shadow-card);
   border-radius: var(--radius-card);
 }
@@ -153,11 +170,11 @@ small, .eyebrow {
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
+  gap: var(--space-1, 6px);
+  padding: 5px var(--space-3, 12px);
   border-radius: var(--radius-pill, 999px);
   background: var(--surface-tinted);
-  border: 1px solid color-mix(in srgb, var(--brand-primary) 16%, transparent);
+  border: var(--border-size-1, 1px) solid color-mix(in srgb, var(--brand-primary) 16%, transparent);
   color: var(--ink-primary);
   font-size: 12px;
   font-weight: 680;
@@ -180,7 +197,7 @@ small, .eyebrow {
 .tag {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2, 8px);
   color: var(--brand-primary);
   font-size: 12px;
   font-weight: 740;
@@ -192,27 +209,27 @@ small, .eyebrow {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 32px;
-  margin-bottom: 36px;
+  gap: var(--space-7, 32px);
+  margin-bottom: var(--space-7, 32px);
 }
 
 .page-head-main {
   display: grid;
-  gap: 10px;
+  gap: var(--space-2, 10px);
   min-width: 0;
   flex: 1 1 560px;
 }
 
 .page-head-sub {
-  max-width: 440px;
+  max-width: var(--size-content-2, 440px);
   font-size: 15px;
-  line-height: 1.65;
+  line-height: var(--lh-3, 1.65);
   color: var(--ink-secondary);
 }
 
 .page-head.header-rules {
-  padding-bottom: 22px;
-  border-bottom: 1px solid var(--border-hairline);
+  padding-bottom: var(--space-5, 22px);
+  border-bottom: var(--border-size-1, 1px) solid var(--border-hairline);
 }
 
 .page-head.header-folio .header-index {
@@ -228,8 +245,8 @@ small, .eyebrow {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 12px;
-  border-radius: 999px;
+  padding: var(--space-1, 4px) var(--space-3, 12px);
+  border-radius: var(--radius-pill, 999px);
   background: var(--hero-gradient);
   color: var(--ink-on-accent);
   font-family: var(--font-mono-num);
@@ -241,7 +258,7 @@ small, .eyebrow {
 
 .stack {
   display: grid;
-  gap: 18px;
+  gap: var(--space-4, 18px);
 }
 
 .icon {
@@ -256,18 +273,18 @@ small, .eyebrow {
 }
 
 .card {
-  padding: 26px;
+  padding: var(--space-6, 26px);
 }
 
 @media (max-width: 780px) {
   .page, .page.scene-ppt {
-    padding: 28px 22px;
+    padding: var(--space-6, 28px) var(--space-5, 22px);
   }
   .page-head {
     flex-direction: column;
     align-items: flex-start;
-    gap: 14px;
-    margin-bottom: 24px;
+    gap: var(--space-3, 14px);
+    margin-bottom: var(--space-5, 24px);
   }
   .page-head-sub {
     max-width: none;
@@ -276,8 +293,8 @@ small, .eyebrow {
 """
 
 
-def stylesheet(theme, selector: str = ":root") -> str:
-    return css(theme, selector=selector) + "\n" + BASE
+def stylesheet(theme, selector: str = ":root", *, include_primitives: bool = True, include_fonts: bool = True) -> str:
+    return css(theme, selector=selector, include_primitives=include_primitives, include_fonts=include_fonts) + "\n" + BASE
 
 
 def document(body: str, theme, title: str = "IconCraft", extra_css: str = "") -> str:

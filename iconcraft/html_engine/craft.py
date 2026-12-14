@@ -14,6 +14,7 @@ _HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 def _resolve_theme_and_brand(spec: dict, brand_override: str | None = None):
     style = spec["style"]
+    font_mode = spec.get("font_mode")
     brand = brand_override or spec.get("brand")
     palette = spec.get("palette", "auto")
     if not brand and isinstance(palette, str):
@@ -23,7 +24,7 @@ def _resolve_theme_and_brand(spec: dict, brand_override: str | None = None):
             brand = "#" + PALETTES[palette].split()[0]
         elif palette != "auto":
             raise ValueError(f"Unsupported palette value for HTML engine: {palette}")
-    theme = derive_theme(brand, style) if brand else get_theme(style)
+    theme = derive_theme(brand, style, font_mode=font_mode) if brand else get_theme(style, font_mode=font_mode)
     return theme, brand
 
 
@@ -34,7 +35,7 @@ def _resolve_icon_uid(cat: Catalog, item: dict, domain: str) -> str | None:
     if not query:
         return None
     try:
-        res = rank(cat, query, family="outline", domain=domain, top=1)
+        res = rank(cat, query, family="all", domain=domain, top=1)
         if res.get("candidates"):
             return res["candidates"][0]["id"]
     except Exception:

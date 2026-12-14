@@ -3,7 +3,7 @@ import re
 
 OPTIONS = {
     "scene": "ppt pdf graphic wechat",
-    "style": "apple-minimal linear-dark editorial-warm consulting-pro xiaohongshu-pop glass-aurora gov-classic neo-brutal",
+    "style": "apple-minimal linear-dark editorial-warm consulting-pro xiaohongshu-pop glass-aurora gov-classic neo-brutal weibei-ink gov-redhead",
     "surface_mode": "light dark transparent image",
     "layout": "auto bento hero-split process-flow editorial-stack split-compare kpi-dashboard kpi-strip floating-kit",
     "icon_style": "auto minimal-line gradient-stroke duotone-soft gradient-badge glass-pill tinted-squircle sticker-pop editorial-ink",
@@ -13,7 +13,7 @@ OPTIONS = {
 _TOP_KEYS = (
     set(OPTIONS)
     | {
-        "schema_version", "title", "subtitle", "palette", "brand", "header",
+        "schema_version", "title", "subtitle", "palette", "brand", "header", "font_mode",
         "ambient_glow", "dot_grid", "card_elevation", "items",
         "family", "domain", "color", "choices",
     }
@@ -49,6 +49,9 @@ def normalize_spec(spec: dict) -> dict:
             raise ValueError(flag)
     data.setdefault("palette", "auto")
     data.setdefault("subtitle", "")
+    if "font_mode" in data and data["font_mode"] is not None:
+        if not isinstance(data["font_mode"], str) or not data["font_mode"].strip():
+            raise ValueError("font_mode")
     for key in ("title", "palette", "subtitle"):
         if not isinstance(data.get(key), str) or (key != "subtitle" and not data[key].strip()):
             raise ValueError(key)

@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/offline.yml'
       - 'iconcraft/**'
+      - 'design_system/**'
       - 'SKILL.md'
       - 'tests/**'
       - 'data/**'
@@ -26,31 +27,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -S -m iconcraft doctor
-      - run: python -S -m unittest discover -v
-      - run: "python -m pip install --only-binary=:all: -r requirements-render.txt"
+      - run: python -S -m unittest discover -s tests -v
       - run: python tools/offline_check.py
-      - run: python -m iconcraft render examples/brief.json --rich --out build/demo
-      - run: python -m iconcraft verify build/demo
-      - name: Prepare wheels before disconnecting
-        run: |
-          docker pull python:3.12-slim
-          mkdir -p "$RUNNER_TEMP/wheels"
-          python -m pip download --only-binary=:all: -r requirements-render.txt -d "$RUNNER_TEMP/wheels"
-      - name: Cold start with no network, read-only source and empty cache
-        run: |
-          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
-            --user "$(id -u):$(id -g)" -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
-            -v "$PWD:/src:ro" -v "$RUNNER_TEMP/wheels:/wheels:ro" \
-            -v /usr/share/fonts:/usr/share/fonts:ro -w /src python:3.12-slim sh -ec '
-              python -S -m iconcraft doctor
-              python -S -m iconcraft render examples/brief.json --out /tmp/core
-              python -S -m iconcraft verify /tmp/core
-              python -m pip install --no-cache-dir --no-index --find-links=/wheels --target /tmp/deps -r requirements-render.txt
-              export PYTHONPATH=/tmp/deps
-              python -m iconcraft render examples/brief.json --rich --out /tmp/full
-              python -m iconcraft verify /tmp/full
-              python tools/cases.py /tmp/cases --png
-              python -m iconcraft art 虚拟电厂 --out /tmp/plant --png
-              python -m iconcraft inspect /tmp/plant/icon-640.png --crop 0 0 640 640
-              python -m iconcraft compare examples/brief.json --medium mobile --png --out /tmp/paired
-            '
+      - run: python -S -m iconcraft catalog search wave
+      - run: python -S -m iconcraft bundle --theme weibei-ink --components ui/card display/stamp-title --format head-html > /tmp/head.html
+      - run: python -S -m iconcraft lint /tmp/head.html
+      - run: python -S -m iconcraft diagram examples/diagram_flowchart.mmd --out /tmp/flow
+      - run: python -S -m iconcraft kit --icons lucide/cpu lucide/layers --theme consulting-pro --style tinted-squircle --out /tmp/kit

@@ -12,7 +12,16 @@ def font(size: int):
         from PIL import ImageFont
     except ImportError:
         return None
-    for name in ("msyh.ttc","PingFang.ttc","NotoSansCJK-Regular.ttc","SourceHanSansSC-Regular.otf","simhei.ttf"):
+    for name in (
+        "msyh.ttc",
+        "PingFang.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+        "NotoSansCJK-Regular.ttc",
+        "SourceHanSansSC-Regular.otf",
+        "simhei.ttf",
+    ):
         try:
             return ImageFont.truetype(name,size)
         except OSError:

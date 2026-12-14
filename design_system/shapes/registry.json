@@ -1,0 +1,382 @@
+{
+  "schema_version": 1,
+  "count": 18,
+  "categories": [
+    "accent",
+    "bg",
+    "divider",
+    "frame",
+    "seal",
+    "texture"
+  ],
+  "shapes": {
+    "bg/waves-hero": {
+      "id": "bg/waves-hero",
+      "file": "shapes/bg-waves-hero.svg",
+      "category": "bg",
+      "title": "Layered Hero Waves",
+      "tags": [
+        "hero",
+        "wave",
+        "flow",
+        "gradient"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "cae3101a3e81f69d28adcb0925659eba4d94425a57813f240e3ed16490239f94",
+      "bytes": 1937,
+      "hints": {
+        "aspect": "3.75:1",
+        "blend": "normal"
+      }
+    },
+    "bg/waves-layered": {
+      "id": "bg/waves-layered",
+      "file": "shapes/bg-waves-layered.svg",
+      "category": "bg",
+      "title": "Top Inverted Layered Waves",
+      "tags": [
+        "header",
+        "wave",
+        "divider",
+        "organic"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "3cca8e8426b6c899c7362ec5fa5de88327bbb84a1fc9f71919ab8c7e29302b4c",
+      "bytes": 2350,
+      "hints": {
+        "aspect": "3.33:1",
+        "blend": "normal"
+      }
+    },
+    "bg/peaks-hero": {
+      "id": "bg/peaks-hero",
+      "file": "shapes/bg-peaks-hero.svg",
+      "category": "bg",
+      "title": "Stacked Mountain Peaks",
+      "tags": [
+        "peaks",
+        "mountain",
+        "horizon",
+        "terrain"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "f379dfefb1233d3df2d921c840ee332cb2af1e58291f72c4a0628d7526fa7184",
+      "bytes": 1296,
+      "hints": {
+        "aspect": "3.75:1",
+        "blend": "normal"
+      }
+    },
+    "bg/low-poly-dark": {
+      "id": "bg/low-poly-dark",
+      "file": "shapes/bg-low-poly-dark.svg",
+      "category": "bg",
+      "title": "Low-Poly Mosaic Grid",
+      "tags": [
+        "poly",
+        "geometric",
+        "mosaic",
+        "facet",
+        "poster"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "8a38d66d69483a894eb236d5dac5e5a7533455824448ac25a8415a8111717ef5",
+      "bytes": 12525,
+      "hints": {
+        "aspect": "16:9",
+        "blend": "normal"
+      }
+    },
+    "bg/topo-subtle": {
+      "id": "bg/topo-subtle",
+      "file": "shapes/bg-topo-subtle.svg",
+      "category": "bg",
+      "title": "Topographic Contours",
+      "tags": [
+        "topo",
+        "map",
+        "contour",
+        "wireframe"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "bac4a34515c9ff6cb250108b67aee4cd9cb8015e7e12bef7375e017398e6d6f3",
+      "bytes": 12024,
+      "hints": {
+        "aspect": "16:10",
+        "blend": "multiply"
+      }
+    },
+    "bg/grid-fade-dots": {
+      "id": "bg/grid-fade-dots",
+      "file": "shapes/bg-grid-fade-dots.svg",
+      "category": "bg",
+      "title": "Radial Dot Matrix Grid",
+      "tags": [
+        "dots",
+        "grid",
+        "blueprint",
+        "fade"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "1d90799fff27bad14011759030677edb5375330ace631d391c4d01e9432ccfe1",
+      "bytes": 30104,
+      "hints": {
+        "aspect": "16:10",
+        "blend": "normal"
+      }
+    },
+    "accent/blob-soft": {
+      "id": "accent/blob-soft",
+      "file": "shapes/accent-blob-soft.svg",
+      "category": "accent",
+      "title": "Soft Organic Blob",
+      "tags": [
+        "blob",
+        "organic",
+        "backdrop",
+        "badge"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "21205573a1f16554686eef94862902cf01637226895e25f522912aa19b093ee0",
+      "bytes": 685,
+      "hints": {
+        "aspect": "1:1",
+        "blend": "normal"
+      }
+    },
+    "accent/blob-organic": {
+      "id": "accent/blob-organic",
+      "file": "shapes/accent-blob-organic.svg",
+      "category": "accent",
+      "title": "Dynamic Organic Blob",
+      "tags": [
+        "blob",
+        "splash",
+        "accent",
+        "vibrant"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "59e36a36499ad2cd41ebfd46b07c2de08c52d97ed5072f100f67d8badf94bff8",
+      "bytes": 814,
+      "hints": {
+        "aspect": "1:1",
+        "blend": "normal"
+      }
+    },
+    "accent/radial-burst": {
+      "id": "accent/radial-burst",
+      "file": "shapes/accent-radial-burst.svg",
+      "category": "accent",
+      "title": "Radial Spotlight Burst",
+      "tags": [
+        "burst",
+        "rays",
+        "spotlight",
+        "radial"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "02ff9c6b029e355256f66b0ec4aff8358c399ab845feb88eaf4aeac868f2a057",
+      "bytes": 2805,
+      "hints": {
+        "aspect": "1:1",
+        "blend": "screen"
+      }
+    },
+    "texture/paper-grain": {
+      "id": "texture/paper-grain",
+      "file": "shapes/texture-paper-grain.svg",
+      "category": "texture",
+      "title": "Xuan Paper Fractal Grain",
+      "tags": [
+        "grain",
+        "paper",
+        "noise",
+        "xuan",
+        "ink"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "2d0ccb889c7427ddb37bd9a3a20388b69cdb741cafeeec068af6ca18a85e7818",
+      "bytes": 455,
+      "hints": {
+        "aspect": "3:2",
+        "blend": "overlay"
+      }
+    },
+    "texture/grid-fade-lines": {
+      "id": "texture/grid-fade-lines",
+      "file": "shapes/texture-grid-fade-lines.svg",
+      "category": "texture",
+      "title": "Fading Engineering Blueprint Lines",
+      "tags": [
+        "lines",
+        "blueprint",
+        "tech",
+        "draft"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "311858f2b9fc605fc1ccbf6fe31cfa97ec560e9faaf8e0cb66271f3974f365d6",
+      "bytes": 3788,
+      "hints": {
+        "aspect": "16:10",
+        "blend": "normal"
+      }
+    },
+    "divider/double-hairline": {
+      "id": "divider/double-hairline",
+      "file": "shapes/divider-double-hairline.svg",
+      "category": "divider",
+      "title": "Double Hairline Editorial Rule",
+      "tags": [
+        "divider",
+        "hairline",
+        "rule",
+        "editorial"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "bd9ce7efcba633870538db3030e6d6e1c698e3efa10cbeda1569ffe8447db9a3",
+      "bytes": 341,
+      "hints": {
+        "aspect": "25:1",
+        "blend": "normal"
+      }
+    },
+    "divider/diamond-rule": {
+      "id": "divider/diamond-rule",
+      "file": "shapes/divider-diamond-rule.svg",
+      "category": "divider",
+      "title": "Diamond Centerpiece Divider",
+      "tags": [
+        "divider",
+        "diamond",
+        "crest",
+        "section"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "fc39abffe818a888a9f8b18f61a8a8584cc02735de0be8c1d035f9aa817cba92",
+      "bytes": 454,
+      "hints": {
+        "aspect": "25:1",
+        "blend": "normal"
+      }
+    },
+    "divider/cloud-knot": {
+      "id": "divider/cloud-knot",
+      "file": "shapes/divider-cloud-knot.svg",
+      "category": "divider",
+      "title": "Cloud-Knot Symmetry Divider",
+      "tags": [
+        "divider",
+        "knot",
+        "guochao",
+        "oriental",
+        "chinese"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "e6fe4f6bd23edc27b3c8d1c68dc2006c81dff45f935589b33d80edc6217f694d",
+      "bytes": 725,
+      "hints": {
+        "aspect": "25:1",
+        "blend": "normal"
+      }
+    },
+    "frame/corner-bracket": {
+      "id": "frame/corner-bracket",
+      "file": "shapes/frame-corner-bracket.svg",
+      "category": "frame",
+      "title": "Architectural Corner Brackets",
+      "tags": [
+        "frame",
+        "bracket",
+        "corner",
+        "callout"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "6da543b6056f6dff7a81e6ea073baf1f5c786da46823f8fc915cf9398cb9a571",
+      "bytes": 666,
+      "hints": {
+        "aspect": "16:11",
+        "blend": "normal"
+      }
+    },
+    "frame/corner-huiwen": {
+      "id": "frame/corner-huiwen",
+      "file": "shapes/frame-corner-huiwen.svg",
+      "category": "frame",
+      "title": "Huiwen Lattice Corner Frame",
+      "tags": [
+        "frame",
+        "huiwen",
+        "chinese",
+        "lattice",
+        "traditional"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "08bb389d5f949651647633c2ae0eaa230db89b7d6f4ae1fa78f28c8c01f35c2a",
+      "bytes": 725,
+      "hints": {
+        "aspect": "16:11",
+        "blend": "normal"
+      }
+    },
+    "seal/zhuwen": {
+      "id": "seal/zhuwen",
+      "file": "shapes/seal-zhuwen.svg",
+      "category": "seal",
+      "title": "Zhuwen Red-Ink Stamp Seal Frame",
+      "tags": [
+        "seal",
+        "stamp",
+        "zhuwen",
+        "vermilion",
+        "chinese",
+        "gov"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "fa9c6c8611fc923ef63f4bacd521d54067472b4996848c893bc306da10c24e94",
+      "bytes": 800,
+      "hints": {
+        "aspect": "1:1",
+        "blend": "multiply"
+      }
+    },
+    "seal/baiwen": {
+      "id": "seal/baiwen",
+      "file": "shapes/seal-baiwen.svg",
+      "category": "seal",
+      "title": "Baiwen Carved Stamp Seal Frame",
+      "tags": [
+        "seal",
+        "stamp",
+        "baiwen",
+        "carved",
+        "chinese",
+        "ink"
+      ],
+      "default_primary": "#2563eb",
+      "default_secondary": "#7c3aed",
+      "sha256": "8637208da7c39fc175a56c2d21b9c7082ba8239842b795cc682ffca4fc637b7e",
+      "bytes": 741,
+      "hints": {
+        "aspect": "1:1",
+        "blend": "multiply"
+      }
+    }
+  }
+}

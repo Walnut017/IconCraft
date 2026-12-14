@@ -19,6 +19,8 @@ DEFAULT_PALETTE = {
     "glass-aurora": "glacier",
     "gov-classic": "carmine",
     "neo-brutal": "warm-amber",
+    "weibei-ink": "carmine",
+    "gov-redhead": "carmine",
 }
 THEMES = {
     name: (get_theme(name).canvas_bg, DEFAULT_PALETTE[name], get_theme(name).accent_highlight)

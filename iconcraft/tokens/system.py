@@ -1,10 +1,12 @@
-"""Eight-dimensional ThemeTokens system, 8 calibrated themes, and arbitrary brand derivation."""
-from dataclasses import dataclass
+"""Eight-dimensional ThemeTokens v3 system: 10 calibrated themes, Radix & Open Color integration, and FontVault binding."""
+from dataclasses import dataclass, field
 from functools import lru_cache
 import math
 
+from ..fonts import get_vault
 from .color import contrast_ratio, from_lch, hex_to_srgb, lch, luminance, srgb_to_hex
 from .gradients import min_gradient_contrast, pick_accessible_ink_smart, stops
+from .primitives import categorical_palette, get_radix_scale
 
 
 @dataclass(frozen=True)
@@ -62,6 +64,14 @@ class ThemeTokens:
     # 7. 60-30-10 Color Discipline Quotas
     max_accent_area_ratio: float = 0.18
     target_whitespace_range: tuple[float, float] = (0.32, 0.48)
+    # 8. IconCraft v3.0 Multi-Style Fonts + Radix/Open-Color Tiers
+    font_mode: str = "modern-tech"
+    font_heading: str = ""
+    font_accent: str = ""
+    required_fonts: tuple[str, ...] = ()
+    semantic_info: str = "#0090FF"
+    neutral_scale: dict[str, str] = field(default_factory=dict)
+    data_palette: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -79,6 +89,8 @@ class Recipe:
     muted: str = "#64748B"
     edge: str = ""
     highlight_top: str = ""
+    neutral_hue: str = "slate"
+    font_mode: str = "modern-tech"
 
 
 _NIGHT = dict(
@@ -95,12 +107,16 @@ RECIPES: dict[str, Recipe] = {
         24, "squircle",
         ink="#0F172A", secondary="#475569", muted="#64748B",
         highlight_top="rgba(255,255,255,0.85)",
+        neutral_hue="slate",
+        font_mode="modern-tech",
     ),
     "linear-dark": Recipe(
         "#090C14", "#111625", "#171E31",
         "#818CF8", "#C084FC", "#38BDF8",
         16, "rounded",
         highlight_top="rgba(129,140,248,0.35)",
+        neutral_hue="slate",
+        font_mode="modern-tech",
         **_NIGHT,
     ),
     "editorial-warm": Recipe(
@@ -110,6 +126,8 @@ RECIPES: dict[str, Recipe] = {
         ink="#1C1917", secondary="#57534E", muted="#78716C",
         edge="#E6DEC8",
         highlight_top="rgba(255,255,255,0.8)",
+        neutral_hue="sand",
+        font_mode="magazine-vintage",
     ),
     "consulting-pro": Recipe(
         "#FFFFFF", "#F4F6F9", "#FAFBFD",
@@ -118,6 +136,8 @@ RECIPES: dict[str, Recipe] = {
         ink="#0F253D", secondary="#334E68", muted="#52687E",
         edge="#DCE3EC",
         highlight_top="rgba(255,255,255,0.9)",
+        neutral_hue="slate",
+        font_mode="executive-consult",
     ),
     "xiaohongshu-pop": Recipe(
         "#FFFBF7", "#FFFFFF", "#FFF5F1",
@@ -126,12 +146,16 @@ RECIPES: dict[str, Recipe] = {
         ink="#1F172A", secondary="#5B4659", muted="#7E657A",
         edge="#F5E4DF",
         highlight_top="rgba(255,255,255,0.85)",
+        neutral_hue="mauve",
+        font_mode="poster-impact",
     ),
     "glass-aurora": Recipe(
         "#0B1120", "#111C33", "#182744",
         "#06B6D4", "#3B82F6", "#A855F7",
         24, "squircle",
         highlight_top="rgba(255,255,255,0.22)",
+        neutral_hue="slate",
+        font_mode="modern-tech",
         **_NIGHT,
     ),
     "gov-classic": Recipe(
@@ -141,6 +165,8 @@ RECIPES: dict[str, Recipe] = {
         ink="#1F2430", secondary="#465063", muted="#606B7E",
         edge="#C8B08A",
         highlight_top="rgba(255,255,255,0.9)",
+        neutral_hue="sand",
+        font_mode="gov-official",
     ),
     "neo-brutal": Recipe(
         "#FFFDF0", "#FFFFFF", "#FFF9D9",
@@ -149,20 +175,30 @@ RECIPES: dict[str, Recipe] = {
         ink="#18181B", secondary="#3F3D38", muted="#68635A",
         edge="#18181B",
         highlight_top="rgba(255,255,255,0.8)",
+        neutral_hue="sand",
+        font_mode="poster-impact",
+    ),
+    "weibei-ink": Recipe(
+        "#F8F4EC", "#FFFDF9", "#F3ECE0",
+        "#9E2A2B", "#B83B28", "#1D4E6B",
+        6, "sharp",
+        ink="#1A1714", secondary="#4A433B", muted="#6E655A",
+        edge="#E2D9C8",
+        highlight_top="rgba(255,255,255,0.82)",
+        neutral_hue="sand",
+        font_mode="weibei-culture",
+    ),
+    "gov-redhead": Recipe(
+        "#FFFFFF", "#FCFCFC", "#F7F7F7",
+        "#CC0000", "#A8071A", "#1E3A8A",
+        2, "sharp",
+        ink="#111111", secondary="#333333", muted="#595959",
+        edge="#D9D9D9",
+        highlight_top="rgba(255,255,255,0.95)",
+        neutral_hue="gray",
+        font_mode="gov-official",
     ),
 }
-
-FONT_SANS = (
-    '"Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", '
-    '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'
-)
-FONT_SERIF = (
-    '"Newsreader", Georgia, "Songti SC", "Noto Serif CJK SC", "SimSun", serif'
-)
-FONT_MONO = (
-    '"JetBrains Mono", "SF Mono", "SFMono-Regular", Consolas, '
-    '"Noto Sans Mono CJK SC", monospace'
-)
 
 
 def mix(base: str, tint: str, amount: float) -> str:
@@ -201,22 +237,23 @@ def adjacent(brand: str) -> tuple[str, str, list[str]]:
     raise ValueError(f"Unable to preserve brand color {brand}")
 
 
-def derive_theme(brand_hex: str, mood: str = "apple-minimal") -> ThemeTokens:
-    """Derive a full 8-dimensional ThemeTokens system from any arbitrary hex brand color."""
+@lru_cache(maxsize=128)
+def derive_theme(brand_hex: str, mood: str = "apple-minimal", *, font_mode: str | None = None) -> ThemeTokens:
+    """Derive a full ThemeTokens v3 system from any arbitrary hex brand color."""
     if mood not in RECIPES:
         raise ValueError(f"Unknown mood theme: {mood}")
     normalized = srgb_to_hex(hex_to_srgb(brand_hex))
-    return _build(mood, normalized)
+    return _build(mood, normalized, font_mode)
 
 
-@lru_cache(maxsize=32)
-def get_theme(name: str) -> ThemeTokens:
+@lru_cache(maxsize=64)
+def get_theme(name: str, *, font_mode: str | None = None) -> ThemeTokens:
     if name not in RECIPES:
         raise ValueError(f"Unknown theme: {name}")
-    return _build(name, None)
+    return _build(name, None, font_mode)
 
 
-def _build(name: str, custom: str | None) -> ThemeTokens:
+def _build(name: str, custom: str | None, font_mode: str | None = None) -> ThemeTokens:
     r = RECIPES[name]
     brand = custom or r.brand
     dark = luminance(hex_to_srgb(r.canvas)) < 0.20
@@ -284,7 +321,17 @@ def _build(name: str, custom: str | None) -> ThemeTokens:
         r.highlight_top if (not custom and r.highlight_top) else rgba(brand if dark else "#FFFFFF", 0.35 if dark else 0.85)
     )
 
-    serif = name in ("editorial-warm", "gov-classic")
+    # Layer 1 & 2 integration: Radix neutral/semantic scales + Open Color data series + FontVault typography mode
+    neutral_scale = get_radix_scale(r.neutral_hue, dark=dark)
+    sem_pos = get_radix_scale("grass", dark=dark)["9"]
+    sem_warn = get_radix_scale("amber", dark=dark)["9"]
+    sem_danger = get_radix_scale("red", dark=dark)["9"]
+    sem_info = get_radix_scale("blue", dark=dark)["9"]
+    data_pal = categorical_palette(6, dark=dark)
+
+    effective_mode = font_mode or r.font_mode
+    typo = get_vault().resolve_mode(effective_mode)
+
     return ThemeTokens(
         name=name,
         canvas_bg=canvas,
@@ -303,9 +350,9 @@ def _build(name: str, custom: str | None) -> ThemeTokens:
         hero_gradient_stops=tuple(hero),
         subtle_surface_gradient=subtle,
         ambient_glow_colors=glow,
-        semantic_positive=mix("#16A34A" if not dark else "#34D399", brand, 0.12),
-        semantic_warning=mix("#D97706" if not dark else "#FBBF24", brand, 0.12),
-        semantic_danger=mix("#DC2626" if not dark else "#F87171", brand, 0.12),
+        semantic_positive=mix(sem_pos, brand, 0.10),
+        semantic_warning=mix(sem_warn, brand, 0.10),
+        semantic_danger=mix(sem_danger, brand, 0.10),
         compare_a_tokens=compare_a,
         compare_b_tokens=compare_b,
         border_hairline=border_hairline,
@@ -318,12 +365,19 @@ def _build(name: str, custom: str | None) -> ThemeTokens:
         radius_card=r.radius,
         radius_pill=999,
         radius_badge_mode=r.mode,
-        font_display=FONT_SERIF if serif else FONT_SANS,
-        font_body=FONT_SANS,
-        font_mono_num=FONT_MONO,
-        type_scale={"display": 44, "h1": 32, "h2": 22, "body": 14.5, "caption": 12, "metric": 42},
-        tracking_display="-0.025em",
+        font_display=typo.display_stack,
+        font_body=typo.body_stack,
+        font_mono_num=typo.mono_stack,
+        type_scale=dict(typo.type_scale),
+        tracking_display=typo.tracking_display,
         tracking_eyebrow="0.08em",
-        max_accent_area_ratio=0.10 if name == "editorial-warm" else 0.18,
+        max_accent_area_ratio=0.10 if name in ("editorial-warm", "weibei-ink", "gov-redhead") else 0.18,
         target_whitespace_range=(0.32, 0.48),
+        font_mode=typo.mode,
+        font_heading=typo.heading_stack,
+        font_accent=typo.accent_stack,
+        required_fonts=typo.required_fonts,
+        semantic_info=mix(sem_info, brand, 0.10),
+        neutral_scale=neutral_scale,
+        data_palette=data_pal,
     )

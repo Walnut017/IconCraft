@@ -1,0 +1,205 @@
+/* IconCraft v3.0 · Layer 3B: Editorial Long-Form Prose & Chinese Document Presets
+ * Inspired by @tailwindcss/typography, adapted for bilingual CJK/Latin & dark/light tokens.
+ */
+
+.ic-prose {
+  font-family: var(--font-body);
+  font-size: var(--type-scale-body, 15px);
+  line-height: var(--lh-4, 1.72);
+  color: var(--ink-secondary);
+  max-width: 68ch;
+  min-width: 0;
+}
+
+.ic-prose > :first-child {
+  margin-top: 0;
+}
+
+.ic-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.ic-prose h1,
+.ic-prose h2,
+.ic-prose h3,
+.ic-prose h4 {
+  font-family: var(--font-heading, var(--font-display));
+  color: var(--ink-primary);
+  line-height: var(--lh-1, 1.22);
+  letter-spacing: var(--tracking-display, -0.02em);
+  margin: 1.45em 0 0.55em;
+}
+
+.ic-prose h1 { font-family: var(--font-display); font-size: 2em; font-weight: 780; }
+.ic-prose h2 { font-size: 1.45em; font-weight: 740; padding-bottom: 0.3em; border-bottom: var(--border-size-1, 1px) solid var(--border-hairline); }
+.ic-prose h3 { font-size: 1.18em; font-weight: 700; }
+.ic-prose h4 { font-size: 1.02em; font-weight: 680; }
+
+.ic-prose p {
+  margin: 0 0 1em;
+}
+
+.ic-prose strong {
+  color: var(--ink-primary);
+  font-weight: 700;
+}
+
+.ic-prose a {
+  color: var(--brand-primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--brand-primary) 42%, transparent);
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+
+.ic-prose ul,
+.ic-prose ol {
+  margin: 0.75em 0 1em;
+  padding-left: 1.45em;
+}
+
+.ic-prose li {
+  margin: 0.35em 0;
+}
+
+.ic-prose li::marker {
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+
+.ic-prose blockquote {
+  margin: 1.1em 0;
+  padding: 0.75em 1.1em;
+  background: var(--surface-tinted);
+  border-left: 3px solid var(--brand-primary);
+  border-radius: 0 calc(var(--radius-card, 16px) * 0.5) calc(var(--radius-card, 16px) * 0.5) 0;
+  color: var(--ink-primary);
+}
+
+.ic-prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.ic-prose code {
+  font-family: var(--font-mono-num);
+  font-size: 0.88em;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface-tinted);
+  border: var(--border-size-1, 1px) solid var(--border-hairline);
+  color: var(--ink-primary);
+}
+
+.ic-prose pre {
+  margin: 1.1em 0;
+  padding: 14px 18px;
+  border-radius: calc(var(--radius-card, 16px) * 0.65);
+  background: rgba(15, 20, 34, 0.96);
+  color: rgba(241, 245, 249, 0.95);
+  border: var(--border-size-1, 1px) solid var(--border-strong);
+  font-family: var(--font-mono-num);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
+.ic-prose pre code {
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+}
+
+.ic-prose hr {
+  border: 0;
+  height: 1px;
+  background: var(--border-hairline);
+  margin: 1.5em 0;
+}
+
+.ic-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+  font-size: 0.92em;
+}
+
+.ic-prose th,
+.ic-prose td {
+  padding: 8px 12px;
+  border-bottom: var(--border-size-1, 1px) solid var(--border-hairline);
+  text-align: left;
+}
+
+.ic-prose th {
+  color: var(--ink-primary);
+  font-weight: 700;
+  border-bottom-color: var(--border-strong);
+}
+
+.ic-prose figure {
+  margin: 1.1em 0;
+}
+
+.ic-prose figcaption,
+.ic-prose .ic-footnote {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-muted, var(--ink-secondary));
+}
+
+/* --- Prose Size Modifiers --- */
+.ic-prose-sm {
+  font-size: 13.5px;
+  line-height: 1.62;
+}
+
+.ic-prose-lg {
+  font-size: 17px;
+  line-height: 1.78;
+}
+
+/* --- Chinese Official Document Preset (公文/仿宋排版) --- */
+.ic-prose-gov {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.95;
+  color: var(--ink-primary);
+  text-align: justify;
+  max-width: none;
+}
+
+.ic-prose-gov p {
+  text-indent: 2em;
+  margin-bottom: 0.65em;
+}
+
+.ic-prose-gov h2,
+.ic-prose-gov h3 {
+  text-indent: 0;
+  font-family: var(--font-heading, var(--font-display));
+  border-bottom: none;
+  margin: 1em 0 0.4em;
+}
+
+.ic-prose-gov .ic-gov-signature {
+  text-indent: 0;
+  text-align: right;
+  margin-top: 1.6em;
+  font-weight: 600;
+}
+
+/* --- Traditional Vertical Calligraphy Scroll Preset --- */
+.ic-prose-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--font-display);
+  letter-spacing: 0.14em;
+  line-height: 1.9;
+  max-width: none;
+  max-height: 360px;
+}
+
+.ic-prose-vertical p {
+  margin: 0 0 0 1.1em;
+}

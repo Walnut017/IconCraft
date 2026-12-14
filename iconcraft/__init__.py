@@ -1,2 +1,2 @@
-"""Offline visual toolkit, Milestone 1."""
-VERSION = "0.3.0+m1"
+"""IconCraft v3.0 offline Design OS."""
+VERSION = "3.0.0"

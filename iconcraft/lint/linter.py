@@ -1,0 +1,522 @@
+"""Static & optional headless Chromium Agent-First Design Linter for IconCraft v3.0."""
+from __future__ import annotations
+
+from importlib.util import find_spec
+from pathlib import Path
+import re
+from typing import Any
+
+from iconcraft.fonts.vault import get_vault
+from iconcraft.tokens.color import contrast_ratio
+
+from .rules import LINT_RULES, LintIssue, LintReport
+
+_SAFE_XMLNS = (
+    "http://www.w3.org/2000/svg",
+    "http://www.w3.org/1999/xlink",
+    "http://www.w3.org/1999/xhtml",
+    "http://www.w3.org/XML/1998/namespace",
+)
+
+_CDN_HOSTS = (
+    "fonts.googleapis.com",
+    "fonts.gstatic.com",
+    "cdn.jsdelivr.net",
+    "unpkg.com",
+    "cdnjs.cloudflare.com",
+    "use.fontawesome.com",
+    "at.alicdn.com",
+)
+
+_PROVENANCE_TOKENS = (
+    "data-ic-asset",
+    "data-ic-shape",
+    "data-ic-primitive",
+    "data-ic-icon",
+    "data-ic-diagram",
+    "data-ic-xarrows-layer",
+    "data-ic-vendor",
+)
+
+_ATTR_URL_RE = re.compile(
+    r"""(?i)\b(?:src|href|poster|data|action|xlink:href)\s*=\s*(["'])\s*(https?://[^"']+)\1"""
+)
+_CSS_URL_RE = re.compile(
+    r"""(?i)(?:url\(\s*["']?\s*(https?://[^)"']+)|@import\s+["']\s*(https?://[^"']+))"""
+)
+_CDN_HOST_RE = re.compile(
+    r"""(?i)(?:url\(|@import|src\s*=|href\s*=)[^;\n>]{0,200}?\b(""" + "|".join(re.escape(h) for h in _CDN_HOSTS) + r""")\b"""
+)
+_SVG_BLOCK_RE = re.compile(r"""(?is)<svg\b([^>]*)>(.*?)</svg>""")
+_SVG_SHAPES_RE = re.compile(r"""(?i)<\s*(?:path|polygon|polyline|circle|ellipse|rect|line)\b""")
+_LINEAR_GRAD_RE = re.compile(r"""(?is)<linearGradient\b([^>]*)>""")
+_UNSAFE_SVG_TAG_RE = re.compile(r"""(?i)<\s*(?:script|foreignObject)\b""")
+_INLINE_ON_HANDLER_RE = re.compile(r"""(?i)\bon[a-z]{2,}\s*=""")
+
+_LOCKED_STYLE_RE = re.compile(
+    r"""(?is)<style\b[^>]*\bdata-ic-(?:bundle|components)\b[^>]*>.*?</style>"""
+)
+_ALL_STYLE_RE = re.compile(r"""(?is)<style\b([^>]*)>(.*?)</style>""")
+_SCRIPT_BLOCK_RE = re.compile(r"""(?is)<script\b[^>]*>.*?</script>""")
+_INLINE_STYLE_ATTR_RE = re.compile(r"""(?is)\bstyle\s*=\s*(["'])(.*?)\1""")
+_CSS_BLOCK_RE = re.compile(r"""([^{}]+?)\{([^{}]*)\}""")
+_HEX_RE = re.compile(r"""#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b""")
+_ROOT_CSS_RE = re.compile(r"""(?is):root\s*\{[^}]*\}""")
+
+_FONT_DOUBLE_QUOTE_RE = re.compile(r"""(?i)<[^>]*\bstyle\s*=\s*"font-family\s*:\s*"|<[^>]*\bstyle\s*=\s*"[^"]*font-family\s*:[^"]*"[A-Za-z0-9_-]""")
+_IC_FONT_RE = re.compile(r"""\b(IC-[a-z0-9][a-z0-9-]*)\b""")
+_ZINDEX_RE = re.compile(r"""(?i)\bz-index\s*:\s*(-?\d+)""")
+_FIXED_WIDTH_RE = re.compile(r"""(?i)(?:^|[;\s])width\s*:\s*(\d+(?:\.\d+)?)px\b""")
+_MAX_WIDTH_RE = re.compile(r"""(?i)\bmax-width\s*:""")
+
+_FG_HEX_RE = re.compile(r"""(?i)(?:^|[;\s])color\s*:\s*(#[0-9a-fA-F]{3,6})\b""")
+_BG_HEX_RE = re.compile(r"""(?i)(?:^|[;\s])background(?:-color)?\s*:\s*(#[0-9a-fA-F]{3,6})\b""")
+_FSIZE_PX_RE = re.compile(r"""(?i)\bfont-size\s*:\s*(\d+(?:\.\d+)?)px""")
+_FWEIGHT_RE = re.compile(r"""(?i)\bfont-weight\s*:\s*(bold|\d+)""")
+
+
+def _line_at(text: str, offset: int) -> int:
+    return text.count("\n", 0, max(0, offset)) + 1
+
+
+def _make_issue(rule_id: str, filename: str, line: int, message: str, suggestion: str | None = None) -> LintIssue:
+    meta = LINT_RULES[rule_id]
+    return LintIssue(
+        rule=rule_id,
+        severity=meta.severity,
+        file=filename,
+        line=line,
+        message=message,
+        suggestion=suggestion or meta.suggestion,
+    )
+
+
+def _strip_preserving_lines(text: str, pattern: re.Pattern[str]) -> str:
+    return pattern.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+
+
+def _is_safe_xmlns(url: str) -> bool:
+    return any(url.startswith(ns) for ns in _SAFE_XMLNS)
+
+
+def _registered_ic_fonts() -> set[str]:
+    vault = get_vault()
+    return {meta["css_family"] for meta in vault.fonts.values()}
+
+
+def _check_contrast_block(decl_text: str, filename: str, line: int, issues: list[LintIssue]) -> None:
+    fg_m = _FG_HEX_RE.search(decl_text)
+    bg_m = _BG_HEX_RE.search(decl_text)
+    if not (fg_m and bg_m):
+        return
+    fg = fg_m.group(1)
+    bg = bg_m.group(1)
+    if len(fg) not in (4, 7) or len(bg) not in (4, 7):
+        return
+    try:
+        ratio = contrast_ratio(fg, bg)
+    except ValueError:
+        return
+
+    is_large = False
+    fsize = _FSIZE_PX_RE.search(decl_text)
+    fweight = _FWEIGHT_RE.search(decl_text)
+    if fsize and float(fsize.group(1)) >= 18.0:
+        is_large = True
+    if fweight:
+        w = fweight.group(1).lower()
+        if w == "bold" or (w.isdigit() and int(w) >= 700 and fsize and float(fsize.group(1)) >= 14.0):
+            is_large = True
+    threshold = 3.0 if is_large else 4.5
+    if ratio < threshold:
+        issues.append(
+            _make_issue(
+                "IC005",
+                filename,
+                line,
+                f"Low WCAG contrast {ratio:.2f}:1 for fg={fg} on bg={bg} (requires >= {threshold:.1f}:1).",
+            )
+        )
+
+
+def lint_svg(content: str, *, filename: str = "<memory>.svg", strict: bool = False) -> LintReport:
+    """Validate an SVG document/fragment against offline, provenance, gradient & safety rules."""
+    issues: list[LintIssue] = []
+
+    # IC001: external URLs in SVG attributes / CSS url()
+    for m in _ATTR_URL_RE.finditer(content):
+        if not _is_safe_xmlns(m.group(2)):
+            issues.append(_make_issue("IC001", filename, _line_at(content, m.start()), f"External URL in SVG attribute: {m.group(2)}"))
+    for m in _CSS_URL_RE.finditer(content):
+        url = m.group(1) or m.group(2) or ""
+        if url and not _is_safe_xmlns(url):
+            issues.append(_make_issue("IC001", filename, _line_at(content, m.start()), f"External URL in SVG style: {url}"))
+
+    # IC002: CDN hosts
+    for m in _CDN_HOST_RE.finditer(content):
+        issues.append(_make_issue("IC002", filename, _line_at(content, m.start()), f"Forbidden CDN host in SVG: {m.group(1)}"))
+
+    # IC010: linearGradient explicit coords
+    for gm in _LINEAR_GRAD_RE.finditer(content):
+        attrs = gm.group(1)
+        missing = [a for a in ("x1", "y1", "x2", "y2") if not re.search(rf"\b{a}\s*=", attrs)]
+        if missing:
+            issues.append(
+                _make_issue(
+                    "IC010",
+                    filename,
+                    _line_at(content, gm.start()),
+                    f"<linearGradient> missing explicit coordinate attribute(s): {', '.join(missing)}.",
+                )
+            )
+
+    # IC011: SVG allowlist safety
+    for m in _UNSAFE_SVG_TAG_RE.finditer(content):
+        issues.append(_make_issue("IC011", filename, _line_at(content, m.start()), f"Unsafe SVG element detected: {m.group(0)}"))
+    for m in _INLINE_ON_HANDLER_RE.finditer(content):
+        issues.append(_make_issue("IC011", filename, _line_at(content, m.start()), f"Unsafe inline SVG event handler: {m.group(0).strip()}"))
+
+    # IC003: handcoded complex SVG without provenance
+    for sm in _SVG_BLOCK_RE.finditer(content):
+        attrs, inner = sm.group(1), sm.group(2)
+        has_prov = any(tok in attrs for tok in _PROVENANCE_TOKENS) or bool(re.search(r'\bclass\s*=\s*["\'][^"\']*\bsparkline\b', attrs))
+        if not has_prov:
+            raw_inner = re.sub(r"""(?is)<g\b[^>]*\bdata-ic-(?:asset|shape|primitive|icon)\b[^>]*>.*?</g>""", "", inner)
+            shape_cnt = len(_SVG_SHAPES_RE.findall(raw_inner))
+            if shape_cnt > 4:
+                issues.append(
+                    _make_issue(
+                        "IC003",
+                        filename,
+                        _line_at(content, sm.start()),
+                        f"Inline <svg> has {shape_cnt} primitive shapes without IconCraft provenance attribute.",
+                    )
+                )
+
+    return _build_report([issues], files_checked=1, strict=strict)
+
+
+def lint_html(content: str, *, filename: str = "<memory>.html", strict: bool = False) -> LintReport:
+    """Validate an HTML document or fragment against all 12 Design System rules (IC001-IC012)."""
+    issues: list[LintIssue] = []
+
+    # Strip inline <script> blocks for HTML/CSS attribute checks; strip only vendor scripts when scanning <svg> blocks
+    no_vendor_script = _strip_preserving_lines(
+        content,
+        re.compile(r"""(?is)<script\b[^>]*\bdata-ic-vendor\b[^>]*>.*?</script>"""),
+    )
+    no_script = _strip_preserving_lines(content, _SCRIPT_BLOCK_RE)
+
+    # IC001: external URLs in attributes and CSS url()/@import
+    for m in _ATTR_URL_RE.finditer(no_script):
+        if not _is_safe_xmlns(m.group(2)):
+            issues.append(_make_issue("IC001", filename, _line_at(no_script, m.start()), f"External asset URL forbidden offline: {m.group(2)}"))
+    for m in _CSS_URL_RE.finditer(no_script):
+        url = m.group(1) or m.group(2) or ""
+        if url and not _is_safe_xmlns(url):
+            issues.append(_make_issue("IC001", filename, _line_at(no_script, m.start()), f"External CSS URL forbidden offline: {url}"))
+
+    # IC002: CDN hosts
+    for m in _CDN_HOST_RE.finditer(no_script):
+        issues.append(_make_issue("IC002", filename, _line_at(no_script, m.start()), f"Forbidden external CDN reference: {m.group(1)}"))
+
+    # IC006: inline style="font-family: "..." " quote break
+    for m in _FONT_DOUBLE_QUOTE_RE.finditer(no_script):
+        issues.append(
+            _make_issue(
+                "IC006",
+                filename,
+                _line_at(no_script, m.start()),
+                "Double-quoted font-family breaks HTML style=\"...\" attribute parsing.",
+            )
+        )
+
+    # IC003, IC010, IC011 for all embedded <svg> tags (checked before generic <script> stripping)
+    for sm in _SVG_BLOCK_RE.finditer(no_vendor_script):
+        svg_str = sm.group(0)
+        base_line = _line_at(no_vendor_script, sm.start()) - 1
+        sub = lint_svg(svg_str, filename=filename, strict=strict)
+        for iss in sub.issues:
+            # Avoid duplicate IC001/IC002 already reported over the full HTML scan
+            if iss.rule in ("IC001", "IC002"):
+                continue
+            issues.append(
+                LintIssue(
+                    rule=iss.rule,
+                    severity=iss.severity,
+                    file=filename,
+                    line=base_line + iss.line,
+                    message=iss.message,
+                    suggestion=iss.suggestion,
+                )
+            )
+
+    # IC007: unknown IC-* font families anywhere in author/document HTML & CSS
+    known_fonts = _registered_ic_fonts()
+    # Skip font declarations inside locked bundle <style data-ic-bundle> @font-face (though those are valid too)
+    seen_unknown_fonts: set[str] = set()
+    for fm in _IC_FONT_RE.finditer(no_script):
+        fam = fm.group(1)
+        if fam not in known_fonts and fam not in seen_unknown_fonts:
+            seen_unknown_fonts.add(fam)
+            issues.append(
+                _make_issue(
+                    "IC007",
+                    filename,
+                    _line_at(no_script, fm.start()),
+                    f"Unregistered font family '{fam}' is not in FontVault.",
+                )
+            )
+
+    # Examine author <style> blocks (excluding locked data-ic-bundle / data-ic-components CSS) & inline styles
+    raw_hex_hits: list[tuple[int, str]] = []
+
+    for st_m in _ALL_STYLE_RE.finditer(no_script):
+        attrs, css_body = st_m.group(1), st_m.group(2)
+        if re.search(r"\bdata-ic-(?:bundle|components)\b", attrs):
+            continue
+        style_start_line = _line_at(no_script, st_m.start(2)) - 1
+        body_no_root = _strip_preserving_lines(css_body, _ROOT_CSS_RE)
+
+        for bm in _CSS_BLOCK_RE.finditer(body_no_root):
+            sel, decl = bm.group(1).strip(), bm.group(2)
+            if sel.startswith("@") or ":root" in sel:
+                continue
+            blk_line = style_start_line + _line_at(body_no_root, bm.start())
+            _check_contrast_block(decl, filename, blk_line, issues)
+
+            zm = _ZINDEX_RE.search(decl)
+            if zm and int(zm.group(1)) >= 1000:
+                issues.append(
+                    _make_issue("IC008", filename, blk_line, f"Arbitrary high z-index ({zm.group(1)}) in CSS rule '{sel}'.")
+                )
+
+            wm = _FIXED_WIDTH_RE.search(decl)
+            if wm and float(wm.group(1)) >= 1600.0 and not _MAX_WIDTH_RE.search(decl):
+                issues.append(
+                    _make_issue("IC009", filename, blk_line, f"Unbounded fixed width ({wm.group(1)}px) without max-width in '{sel}'.")
+                )
+
+        for hm in _HEX_RE.finditer(body_no_root):
+            raw_hex_hits.append((style_start_line + _line_at(body_no_root, hm.start()), hm.group(0)))
+
+    # Inline style="..." attributes (outside provenance-tagged SVGs)
+    no_prov_svg = _strip_preserving_lines(
+        no_script,
+        re.compile(r"""(?is)<svg\b[^>]*(?:data-ic-(?:asset|shape|primitive|icon|diagram|xarrows-layer)|class=["'][^"']*sparkline)[^>]*>.*?</svg>"""),
+    )
+    for im in _INLINE_STYLE_ATTR_RE.finditer(no_prov_svg):
+        decl = im.group(2)
+        line_no = _line_at(no_prov_svg, im.start())
+        _check_contrast_block(decl, filename, line_no, issues)
+
+        zm = _ZINDEX_RE.search(decl)
+        if zm and int(zm.group(1)) >= 1000:
+            issues.append(
+                _make_issue("IC008", filename, line_no, f"Arbitrary high z-index ({zm.group(1)}) in inline style.")
+            )
+
+        wm = _FIXED_WIDTH_RE.search(decl)
+        if wm and float(wm.group(1)) >= 1600.0 and not _MAX_WIDTH_RE.search(decl):
+            issues.append(
+                _make_issue("IC009", filename, line_no, f"Unbounded fixed width ({wm.group(1)}px) in inline style.")
+            )
+
+        for hm in _HEX_RE.finditer(decl):
+            raw_hex_hits.append((line_no, hm.group(0)))
+
+    # IC004: > 3 raw hex literals outside tokens/bundles
+    if len(raw_hex_hits) > 3:
+        sample = ", ".join(h for _, h in raw_hex_hits[:5])
+        issues.append(
+            _make_issue(
+                "IC004",
+                filename,
+                raw_hex_hits[0][0],
+                f"Found {len(raw_hex_hits)} hardcoded hex color literal(s) outside design tokens ({sample}...).",
+            )
+        )
+
+    # IC012: full HTML documents should wire design tokens
+    low = no_script.lower()
+    is_full_doc = "<!doctype" in low or "<html" in low
+    if is_full_doc and not (
+        "--canvas-bg" in content or "--brand-primary" in content or "data-ic-bundle" in content
+    ):
+        issues.append(
+            _make_issue(
+                "IC012",
+                filename,
+                1,
+                "Full HTML document is missing IconCraft design tokens (--canvas-bg / --brand-primary / data-ic-bundle).",
+            )
+        )
+
+    return _build_report([issues], files_checked=1, strict=strict)
+
+
+def _browser_audit_html(files: list[Path]) -> tuple[list[LintIssue], dict[str, Any]]:
+    """Run headless offline Chromium runtime verification on rendered HTML files."""
+    if not find_spec("playwright"):
+        return [], {"skipped": True, "reason": "playwright not installed"}
+    from iconcraft.html_engine.browser import detect_browser
+
+    kind, executable = detect_browser()
+    if kind == "none" or not executable:
+        return [], {"skipped": True, "reason": "local chromium unavailable"}
+
+    from playwright.sync_api import sync_playwright
+
+    issues: list[LintIssue] = []
+    results: list[dict[str, Any]] = []
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            executable_path=executable,
+            headless=True,
+            args=["--disable-gpu", "--no-first-run", "--host-resolver-rules=MAP * ~NOTFOUND"],
+        )
+        for html_file in files:
+            blocked: list[str] = []
+            js_errors: list[str] = []
+            page = browser.new_page(
+                viewport={"width": 1440, "height": 900},
+                offline=True,
+                java_script_enabled=True,
+            )
+            page.on("pageerror", lambda err: js_errors.append(str(err)))
+            page.route(
+                "**/*",
+                lambda r: r.continue_()
+                if r.request.url.startswith(("file://", "data:"))
+                else (blocked.append(r.request.url), r.abort()),
+            )
+            page.goto(html_file.resolve().as_uri(), wait_until="load")
+            metrics = page.evaluate(
+                """async () => {
+                    await document.fonts.ready;
+                    if (window.IconCraftXArrows) window.IconCraftXArrows.renderAll();
+                    const loaded = [];
+                    for (const f of document.fonts) {
+                        if (f.status === 'loaded') loaded.push(f.family.replace(/^['"]|['"]$/g, ''));
+                    }
+                    return {
+                        overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+                        scrollWidth: document.documentElement.scrollWidth,
+                        innerWidth: window.innerWidth,
+                        loadedFonts: Array.from(new Set(loaded)),
+                    };
+                }"""
+            )
+            page.close()
+            fname = str(html_file)
+            if blocked:
+                issues.append(
+                    LintIssue(
+                        rule="IC001",
+                        severity="error",
+                        file=fname,
+                        line=1,
+                        message=f"Browser attempted non-local network request(s): {', '.join(blocked[:3])}",
+                        suggestion="Remove external network URLs and bundle assets locally.",
+                    )
+                )
+            if js_errors:
+                issues.append(
+                    LintIssue(
+                        rule="IC-RUNTIME",
+                        severity="error",
+                        file=fname,
+                        line=1,
+                        message=f"Uncaught browser JS error: {js_errors[0]}",
+                        suggestion="Fix script errors before shipping.",
+                    )
+                )
+            if metrics["overflow"]:
+                issues.append(
+                    LintIssue(
+                        rule="IC-OVERFLOW",
+                        severity="warning",
+                        file=fname,
+                        line=1,
+                        message=f"Horizontal layout overflow detected ({metrics['scrollWidth']}px > {metrics['innerWidth']}px).",
+                        suggestion="Ensure containers set min-width: 0 and responsive grid/max-width rules.",
+                    )
+                )
+            results.append({"file": fname, "blocked": blocked, "js_errors": js_errors, **metrics})
+        browser.close()
+
+    return issues, {"skipped": False, "renderer": kind, "pages": results}
+
+
+def _build_report(
+    issue_lists: list[list[LintIssue]],
+    *,
+    files_checked: int,
+    strict: bool,
+    browser_audit: dict[str, Any] | None = None,
+) -> LintReport:
+    flat: list[LintIssue] = [iss for sub in issue_lists for iss in sub]
+    errors = sum(1 for i in flat if i.severity == "error")
+    warnings = sum(1 for i in flat if i.severity == "warning")
+    ok = (errors == 0 and warnings == 0) if strict else (errors == 0)
+    return LintReport(
+        ok=ok,
+        strict=strict,
+        files_checked=files_checked,
+        error_count=errors,
+        warning_count=warnings,
+        issues=flat,
+        browser_audit=browser_audit,
+    )
+
+
+def lint_path(
+    target: Path | str,
+    *,
+    strict: bool = False,
+    browser: bool = False,
+) -> LintReport:
+    """Lint an HTML/SVG file or directory of files, with optional headless Chromium check."""
+    p = Path(target)
+    if not p.exists():
+        raise FileNotFoundError(f"Lint target not found: {p}")
+
+    if p.is_file():
+        files = [p]
+    else:
+        files = sorted(
+            f for f in p.rglob("*")
+            if f.is_file() and f.suffix.lower() in (".html", ".htm", ".svg")
+        )
+
+    issue_lists: list[list[LintIssue]] = []
+    html_files: list[Path] = []
+    for f in files:
+        text = f.read_text(encoding="utf8")
+        if f.suffix.lower() == ".svg":
+            rep = lint_svg(text, filename=str(f), strict=strict)
+        else:
+            rep = lint_html(text, filename=str(f), strict=strict)
+            html_files.append(f)
+        issue_lists.append(rep.issues)
+
+    browser_audit: dict[str, Any] | None = None
+    if browser and html_files:
+        b_issues, browser_audit = _browser_audit_html(html_files)
+        if b_issues:
+            issue_lists.append(b_issues)
+
+    return _build_report(
+        issue_lists,
+        files_checked=len(files),
+        strict=strict,
+        browser_audit=browser_audit,
+    )
+
+
+__all__ = [
+    "lint_html",
+    "lint_path",
+    "lint_svg",
+]

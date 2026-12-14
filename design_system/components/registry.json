@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "count": 18,
+  "categories": [
+    "container",
+    "display",
+    "editorial",
+    "typography"
+  ],
+  "css_layers": {
+    "ui-base": "components/ui-base.css",
+    "prose": "components/prose.css",
+    "display": "components/display.css"
+  },
+  "components": {
+    "ui/card": {
+      "id": "ui/card",
+      "category": "container",
+      "title": "Commercial Surface Card",
+      "title_zh": "商业级标准卡片容器",
+      "tags": ["card", "container", "panel", "shadcn", "卡片", "容器"],
+      "css_layers": ["ui-base"],
+      "slots": ["title", "description", "body", "footer", "icon_html", "variant"],
+      "html_template": "<article class=\"ic-card ic-card-elevated\"><div class=\"ic-card-header\"><div class=\"ic-card-header-copy\"><h3 class=\"ic-card-title\">{{title}}</h3><p class=\"ic-card-desc\">{{description}}</p></div>{{icon_html}}</div><div class=\"ic-card-content\">{{body}}</div><footer class=\"ic-card-footer\">{{footer}}</footer></article>",
+      "python_usage": "from iconcraft.components import render_card; html = render_card(\"标题\", \"正文内容\", description=\"说明\", footer=\"脚注\")"
+    },
+    "ui/alert": {
+      "id": "ui/alert",
+      "category": "container",
+      "title": "Four-State Semantic Alert",
+      "title_zh": "四态语义提示横幅",
+      "tags": ["alert", "banner", "info", "positive", "warning", "danger", "告警", "提示"],
+      "css_layers": ["ui-base"],
+      "slots": ["variant", "title", "body", "icon_html"],
+      "html_template": "<div class=\"ic-alert ic-alert-{{variant}}\"><span class=\"ic-alert-icon\">{{icon_html}}</span><div class=\"ic-alert-main\"><div class=\"ic-alert-title\">{{title}}</div><p class=\"ic-alert-body\">{{body}}</p></div></div>",
+      "python_usage": "from iconcraft.components import render_alert; html = render_alert(\"校验通过\", \"离线锁定完整\", variant=\"positive\")"
+    },
+    "ui/badge": {
+      "id": "ui/badge",
+      "category": "container",
+      "title": "Token-Calibrated Pill Badge",
+      "title_zh": "多态胶囊标签",
+      "tags": ["badge", "pill", "tag", "status", "徽章", "标签"],
+      "css_layers": ["ui-base"],
+      "slots": ["variant", "text", "icon_html"],
+      "html_template": "<span class=\"ic-badge ic-badge-{{variant}}\">{{icon_html}}{{text}}</span>",
+      "python_usage": "from iconcraft.components import render_badge; html = render_badge(\"v3.0 Offline\", variant=\"solid\")"
+    },
+    "ui/table": {
+      "id": "ui/table",
+      "category": "container",
+      "title": "Tabular Metric Data Table",
+      "title_zh": "对齐指标数据表格",
+      "tags": ["table", "data", "tabular", "grid", "表格", "数据"],
+      "css_layers": ["ui-base"],
+      "slots": ["caption", "headers", "rows", "numeric_cols"],
+      "html_template": "<div class=\"ic-table-wrap\"><table class=\"ic-table\"><thead><tr><th>{{col1}}</th><th class=\"num\">{{col2}}</th></tr></thead><tbody><tr><td>{{val1}}</td><td class=\"num\">{{val2}}</td></tr></tbody></table></div>",
+      "python_usage": "from iconcraft.components import render_table; html = render_table([\"指标\", \"数值\"], [[\"覆盖率\", \"99.94%\"]], numeric_cols=[1])"
+    },
+    "ui/steps": {
+      "id": "ui/steps",
+      "category": "container",
+      "title": "Numbered Execution Steps Rail",
+      "title_zh": "序号步骤列表容器",
+      "tags": ["steps", "workflow", "checklist", "process", "步骤", "流程"],
+      "css_layers": ["ui-base"],
+      "slots": ["steps"],
+      "html_template": "<ol class=\"ic-steps\"><li class=\"ic-step\"><span class=\"ic-step-index\">01</span><div class=\"ic-step-body\"><div class=\"ic-step-title\">{{title}}</div><p class=\"ic-step-desc\">{{body}}</p></div></li></ol>",
+      "python_usage": "from iconcraft.components import render_steps; html = render_steps([{\"title\": \"资产锁定\", \"body\": \"校验本地字体与形状\", \"badge\": \"DONE\"}])"
+    },
+    "ui/callout": {
+      "id": "ui/callout",
+      "category": "container",
+      "title": "Editorial Accent Callout",
+      "title_zh": "重点摘要引注框",
+      "tags": ["callout", "quote", "note", "sidebar", "引注", "批注框"],
+      "css_layers": ["ui-base"],
+      "slots": ["variant", "title", "body", "footer"],
+      "html_template": "<aside class=\"ic-callout ic-callout-{{variant}}\"><h4 class=\"ic-callout-title\">{{title}}</h4><p class=\"ic-callout-body\">{{body}}</p><footer class=\"ic-callout-footer\">{{footer}}</footer></aside>",
+      "python_usage": "from iconcraft.components import render_callout; html = render_callout(\"设计规范\", \"严禁硬编码外部链接\", footer=\"IC001\")"
+    },
+    "prose/article": {
+      "id": "prose/article",
+      "category": "typography",
+      "title": "Long-Form Editorial Prose Block",
+      "title_zh": "长文排版正文规则容器",
+      "tags": ["prose", "typography", "article", "markdown", "长文", "排版"],
+      "css_layers": ["ui-base", "prose"],
+      "slots": ["inner_html", "size"],
+      "html_template": "<article class=\"ic-prose\">{{inner_html}}</article>",
+      "python_usage": "from iconcraft.components import render_prose; html = render_prose(\"<h2>章节标题</h2><p>排版正文内容。</p>\")"
+    },
+    "prose/gov-document": {
+      "id": "prose/gov-document",
+      "category": "typography",
+      "title": "Official Chinese Document Prose",
+      "title_zh": "国标公文仿宋行距正文",
+      "tags": ["gov", "official", "fangsong", "chinese", "document", "公文", "仿宋", "红头"],
+      "css_layers": ["ui-base", "prose", "display"],
+      "slots": ["org_title", "doc_number", "main_title", "body_html", "seal_svg"],
+      "html_template": "<section class=\"ic-gov-redhead\"><div class=\"ic-gov-org\">{{org_title}}</div><div class=\"ic-gov-docnum-row\"><span>{{doc_number}}</span><span>{{date}}</span></div><div class=\"ic-gov-rule\"></div><div class=\"ic-gov-headline-row\"><h2 class=\"ic-gov-title\">{{main_title}}</h2>{{seal_svg}}</div><div class=\"ic-prose ic-prose-gov\">{{body_html}}</div></section>",
+      "python_usage": "from iconcraft.components import render_gov_redhead, render_prose; html = render_gov_redhead(\"信息技术办公室\", \"政办发〔2026〕12号\", main_title=\"工作通知\") + render_prose(\"<p>正文。</p>\", mode=\"gov\")"
+    },
+    "display/gradient-title": {
+      "id": "display/gradient-title",
+      "category": "typography",
+      "title": "Hero Gradient & Aurora Typography",
+      "title_zh": "渐变艺术展示标题",
+      "tags": ["title", "gradient", "aurora", "hero", "display", "react-bits", "艺术字", "渐变标题"],
+      "css_layers": ["display"],
+      "slots": ["text", "variant", "tag"],
+      "html_template": "<h1 class=\"ic-gradient-text\">{{text}}</h1>",
+      "python_usage": "from iconcraft.components import render_display_title; html = render_display_title(\"重构底层设计架构\", variant=\"gradient\")"
+    },
+    "display/stamp-title": {
+      "id": "display/stamp-title",
+      "category": "typography",
+      "title": "Chinese Seal-Paired Display Title",
+      "title_zh": "印章落款展示标题",
+      "tags": ["stamp", "seal", "weibei", "chinese", "guochao", "title", "印章", "魏碑", "国风"],
+      "css_layers": ["ui-base", "display"],
+      "slots": ["text", "eyebrow", "seal_svg", "seal_text"],
+      "html_template": "<div class=\"ic-stamp-title\"><div class=\"ic-stamp-seal-slot\">{{seal_svg}}<span class=\"ic-stamp-seal-glyph\">{{seal_text}}</span></div><div class=\"ic-stamp-title-copy\"><span class=\"eyebrow\">{{eyebrow}}</span><h2>{{text}}</h2></div></div>",
+      "python_usage": "from iconcraft.components import render_display_title; html = render_display_title(\"华夏匠造体系\", variant=\"stamp\", seal_text=\"甲辰\\n印造\")"
+    },
+    "display/magic-card": {
+      "id": "display/magic-card",
+      "category": "display",
+      "title": "MagicUI Luminous Border Card",
+      "title_zh": "流光微边框展示卡片",
+      "tags": ["magicui", "card", "gradient-border", "glow", "微光边框", "展示卡"],
+      "css_layers": ["ui-base", "display"],
+      "slots": ["title", "body", "eyebrow", "footer", "icon_html"],
+      "html_template": "<article class=\"ic-magic-card\"><span class=\"ic-badge\">{{eyebrow}}</span><h3 class=\"ic-card-title\">{{title}}</h3><p class=\"ic-card-content\">{{body}}</p><footer class=\"ic-card-footer\">{{footer}}</footer></article>",
+      "python_usage": "from iconcraft.components import render_magic_card; html = render_magic_card(\"核心引擎\", \"纯本地多风格设计调度\", eyebrow=\"MAGIC CARD\")"
+    },
+    "display/bento-spotlight": {
+      "id": "display/bento-spotlight",
+      "category": "display",
+      "title": "Bento Radial Spotlight Tile",
+      "title_zh": "便当盒聚光灯格子卡片",
+      "tags": ["bento", "spotlight", "grid", "feature", "magicui", "便当盒", "聚光卡"],
+      "css_layers": ["ui-base", "display"],
+      "slots": ["title", "body", "metric", "badge", "icon_html"],
+      "html_template": "<article class=\"ic-bento-card\"><div class=\"ic-bento-head\">{{icon_html}}<span class=\"ic-badge ic-badge-glass\">{{badge}}</span></div><div><div class=\"ic-bento-metric\">{{metric}}</div><h3 class=\"ic-card-title\">{{title}}</h3><p class=\"ic-card-desc\">{{body}}</p></div></article>",
+      "python_usage": "from iconcraft.components import render_bento_card; html = render_bento_card(\"自托管图标库\", \"零外部网络调用\", metric=\"21,393\", badge=\"10 PACKS\")"
+    },
+    "display/metric-ticker": {
+      "id": "display/metric-ticker",
+      "category": "display",
+      "title": "KPI Metric Ticker with Sparkline",
+      "title_zh": "趋势脉冲指标卡",
+      "tags": ["metric", "kpi", "sparkline", "ticker", "dashboard", "指标卡", "折线"],
+      "css_layers": ["ui-base", "display"],
+      "slots": ["label", "value", "delta", "delta_variant", "points", "caption"],
+      "html_template": "<article class=\"ic-metric-card\"><span class=\"ic-metric-label\">{{label}}</span><div class=\"ic-metric-row\"><span class=\"ic-metric-val\">{{value}}</span><span class=\"ic-badge ic-badge-positive\">{{delta}}</span></div>{{sparkline_svg}}<span class=\"ic-metric-cap\">{{caption}}</span></article>",
+      "python_usage": "from iconcraft.components import render_metric_card; html = render_metric_card(\"离线校验通过率\", \"100%\", delta=\"+18.4%\", points=[62,74,81,92,100])"
+    },
+    "display/terminal-window": {
+      "id": "display/terminal-window",
+      "category": "display",
+      "title": "Developer Terminal Window Frame",
+      "title_zh": "命令行终端展示窗口",
+      "tags": ["terminal", "cli", "code", "shell", "magicui", "终端", "代码框"],
+      "css_layers": ["display"],
+      "slots": ["title", "code"],
+      "html_template": "<div class=\"ic-terminal\"><div class=\"ic-terminal-bar\"><span class=\"ic-terminal-dots\"><i class=\"ic-terminal-dot is-red\"></i><i class=\"ic-terminal-dot is-amber\"></i><i class=\"ic-terminal-dot is-green\"></i></span><span class=\"ic-terminal-title\">{{title}}</span></div><pre class=\"ic-terminal-body\"><code>{{code}}</code></pre></div>",
+      "python_usage": "from iconcraft.components import render_terminal_window; html = render_terminal_window(\"python3 -m iconcraft doctor\", title=\"iconcraft-cli\")"
+    },
+    "display/browser-frame": {
+      "id": "display/browser-frame",
+      "category": "display",
+      "title": "Offline Browser Viewport Frame",
+      "title_zh": "浏览器画框容器",
+      "tags": ["browser", "safari", "mockup", "frame", "magicui", "浏览器框", "展示框架"],
+      "css_layers": ["ui-base", "display"],
+      "slots": ["url", "inner_html"],
+      "html_template": "<div class=\"ic-browser-frame\"><div class=\"ic-browser-bar\"><span class=\"ic-terminal-dots\"><i class=\"ic-terminal-dot is-red\"></i><i class=\"ic-terminal-dot is-amber\"></i><i class=\"ic-terminal-dot is-green\"></i></span><span class=\"ic-browser-url\">{{url}}</span></div><div class=\"ic-browser-viewport\">{{inner_html}}</div></div>",
+      "python_usage": "from iconcraft.components import render_browser_frame; html = render_browser_frame(\"<p>内部预览</p>\", url=\"iconcraft://local/preview\")"
+    },
+    "display/shiny-badge": {
+      "id": "display/shiny-badge",
+      "category": "display",
+      "title": "Specular Gradient Rim Shiny Pill",
+      "title_zh": "高光渐变描边胶囊徽章",
+      "tags": ["shiny", "pill", "badge", "highlight", "magicui", "高光徽章", "渐变边"],
+      "css_layers": ["display"],
+      "slots": ["text", "icon_html"],
+      "html_template": "<span class=\"ic-shiny-badge\">{{icon_html}}{{text}}</span>",
+      "python_usage": "from iconcraft.components import render_badge; html = render_badge(\"v3.0 Design OS\", variant=\"shiny\")"
+    },
+    "editorial/comparison-matrix": {
+      "id": "editorial/comparison-matrix",
+      "category": "editorial",
+      "title": "Multi-Column Feature Comparison Matrix",
+      "title_zh": "多列方案对比矩阵",
+      "tags": ["comparison", "matrix", "pricing", "columns", "contrast", "对比矩阵", "方案"],
+      "css_layers": ["ui-base", "display"],
+      "slots": ["columns", "rows", "featured_col"],
+      "html_template": "<div class=\"ic-comparison\"><div class=\"ic-comparison-col\"><div class=\"ic-comparison-head\">维度</div><div class=\"ic-comparison-cell ic-comparison-label\">{{dim}}</div></div><div class=\"ic-comparison-col is-featured\"><div class=\"ic-comparison-head\">{{plan}}</div><div class=\"ic-comparison-cell\">{{value}}</div></div></div>",
+      "python_usage": "from iconcraft.components import render_comparison_matrix; html = render_comparison_matrix([\"方案 A\", \"IconCraft v3\"], [[\"离线率\", \"40%\", \"100%\"]], featured_col=1)"
+    },
+    "editorial/timeline-rail": {
+      "id": "editorial/timeline-rail",
+      "category": "editorial",
+      "title": "Vertical Milestone Timeline Rail",
+      "title_zh": "纵向里程碑时间线",
+      "tags": ["timeline", "milestones", "roadmap", "history", "时间线", "路线图"],
+      "css_layers": ["ui-base", "display"],
+      "slots": ["items"],
+      "html_template": "<ol class=\"ic-timeline\"><li class=\"ic-timeline-item\"><div class=\"ic-timeline-meta\"><span>{{date}}</span></div><h4 class=\"ic-timeline-title\">{{title}}</h4><p class=\"ic-timeline-body\">{{body}}</p></li></ol>",
+      "python_usage": "from iconcraft.components import render_timeline; html = render_timeline([{\"date\": \"Stage 3\", \"title\": \"组件库与校验器\", \"body\": \"完成 18 组件与 12 条规则\"}])"
+    }
+  }
+}

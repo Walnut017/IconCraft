@@ -9,10 +9,6 @@ import re
 import xml.etree.ElementTree as ET
 
 DATA = Path(__file__).resolve().parents[1] / "data"
-FAMILIES = {
-    "outline": ("@tabler/icons", "3.46.0", 24),
-    "duotone": ("@phosphor-icons/core", "2.1.1", 256),
-}
 NS = "{http://www.w3.org/2000/svg}"
 
 
@@ -24,40 +20,6 @@ class Problem(ValueError):
 
 def digest(raw: bytes) -> str:
     return sha256(raw).hexdigest()
-
-
-def validate(svg, size):
-    if len(svg) > 32000 or any(c in svg for c in ("<!", "<?", "&")):
-        raise Problem("INVALID_SVG", "declaration or oversized document")
-    try:
-        root = ET.fromstring(svg)
-    except ET.ParseError as exc:
-        raise Problem("INVALID_SVG", str(exc)) from exc
-    if root.tag != NS + "svg" or root.get("viewBox") != f"0 0 {size} {size}" or not len(root):
-        raise Problem("INVALID_SVG", "geometry")
-    for node in root.iter():
-        if node is not root and (node.tag != NS + "path" or len(node) or not node.get("d")):
-            raise Problem("INVALID_SVG", "only paths supported")
-        rules = {
-            "fill": "currentColor|none",
-            "stroke": "currentColor|none",
-            "opacity": r"0\.[0-9]+|1",
-            "d": r"[MmZzLlHhVvCcSsQqTtAaEe0-9, .+-]+",
-        }
-        if node is root:
-            rules.update(
-                {
-                    "viewBox": "[0-9 ]+",
-                    "class": "[a-z0-9 -]+",
-                    "width": "24",
-                    "height": "24",
-                    "stroke-width": "2",
-                    "stroke-linecap": "round",
-                    "stroke-linejoin": "round",
-                }
-            )
-        if any(k not in rules or not re.fullmatch(rules[k], v) for k, v in node.items()):
-            raise Problem("INVALID_SVG", "attribute outside allowlist")
 
 
 @dataclass(frozen=True)
@@ -150,7 +112,6 @@ class Catalog:
         lock_bytes = (self.root / "lock.json").read_bytes()
         self.revision = digest(lock_bytes)
         hashes = json.loads(lock_bytes)
-        self.icons: dict[str, Icon] = {}
         eager_notices: dict[str, str] = {}
         self._pack_bytes: dict[str, bytes] = {}
         self._pack_is_gz: dict[str, bool] = {}
@@ -167,36 +128,11 @@ class Catalog:
         def read(name: str) -> str:
             return read_bytes_verified(name).decode("utf8")
 
-        rows = [r.split() for r in read("concepts.txt").splitlines() if r and not r.startswith("#")]
-        for index, (family, (pkg, version, size)) in enumerate(FAMILIES.items()):
-            pack = json.loads(read(family + ".json"))
-            notice = read(family + ".LICENSE")
-            if (pack["package"], pack["version"], pack["license"]) != (pkg, version, "MIT") or "MIT License" not in notice:
-                raise Problem("LICENSE_BLOCKED", family)
-            eager_notices[family] = notice
-            keys = {row[index] for row in rows}
-            if len(keys) != len(rows) or keys != pack["files"].keys():
-                raise Problem("INTEGRITY", "unpaired assets")
-            for row in rows:
-                key, label = row[index], row[2]
-                if not re.fullmatch("[a-z0-9-]+", key):
-                    raise Problem("INVALID_ID", key)
-                svg = pack["files"][key]
-                validate(svg, size)
-                uid = family + "/" + key
-                self.icons[uid] = Icon(uid, label, tuple(dict.fromkeys(row)), svg)
-
-        self.packs: dict[str, dict] = {
-            f: dict(package=p, version=v, license="MIT", native_style=f, viewBox=f"0 0 {sz} {sz}", count=64)
-            for f, (p, v, sz) in FAMILIES.items()
-        }
+        self.packs: dict[str, dict] = {}
         self.labels: dict[str, str] = json.loads(read("concepts_core.json"))
         self.metaphors: dict = json.loads(read("metaphors.json"))
         self.index_terms: dict[str, list[str]] = {}
-        self.metadata: dict[str, dict] = {
-            uid: dict(self.packs[uid.split("/")[0]], viewBox=self.packs[uid.split("/")[0]]["viewBox"])
-            for uid in self.icons
-        }
+        self.metadata: dict[str, dict] = {}
 
         # Verify ALL pack archives immediately against lock.json so tamper/missing checks never silently pass.
         pack_entries: list[tuple[str, str, bool]] = []
@@ -216,7 +152,7 @@ class Catalog:
 
         # Fast-path lazy indexing when pre-built search_index.json.gz is locked
         lazy_keys: dict[str, list[str]] = {}
-        eager_assets: dict[str, Icon] = dict(self.icons)
+        eager_assets: dict[str, Icon] = {}
         if "search_index.json.gz" in hashes:
             idx_data = json.loads(gzip.decompress(read_bytes_verified("search_index.json.gz")).decode("utf8"))
             self.labels.update(idx_data.get("labels", {}))
@@ -234,7 +170,7 @@ class Catalog:
                     self.metadata[prefix + key] = meta_template
                 eager_notices.setdefault(family, "")
         else:
-            # Legacy uncompressed packs/*.json eager path
+            # Fallback uncompressed packs/*.json eager path
             for family, _, is_gz in pack_entries:
                 raw = gzip.decompress(self._pack_bytes[family]) if is_gz else self._pack_bytes[family]
                 pack = json.loads(raw.decode("utf8"))
@@ -273,6 +209,7 @@ class Catalog:
 
         self.notices = _LazyNoticeMap(eager_notices, ensure_notice)
         self.assets = _LazyAssetMap(eager_assets, lazy_keys, load_notice_and_pack)
+        self.icons = self.assets
         self._inverted_index = None
 
     def get_inverted_index(self) -> dict[str, list[str]]:
@@ -283,7 +220,7 @@ class Catalog:
         seen_keys: set[str] = set()
         for pack_id, keys in self.assets._lazy_keys.items():
             seen_keys.update(keys)
-        for uid in self.icons:
+        for uid in self.assets._eager:
             seen_keys.add(uid.split("/", 1)[1])
 
         def index_word(tok: str, key: str):
@@ -319,10 +256,11 @@ _SHAPES = set("svg g path circle ellipse rect line polyline polygon".split())
 _DEFS = set(
     (
         "defs linearGradient radialGradient stop clipPath mask filter "
-        "feGaussianBlur feDropShadow feOffset feColorMatrix feMerge feMergeNode"
+        "feGaussianBlur feDropShadow feOffset feColorMatrix feMerge feMergeNode feTurbulence"
     ).split()
 )
 _PAINT = set("fill stroke color flood-color stop-color".split())
+_PROVENANCE_ATTRS = {"data-ic-asset", "data-ic-primitive", "data-ic-shape"}
 _ATTR = set(
     (
         "viewBox width height x y x1 y1 x2 y2 cx cy r rx ry fx fy fr d points transform "
@@ -330,6 +268,7 @@ _ATTR = set(
         "stroke-dasharray stroke-dashoffset stroke-miterlimit fill-rule clip-rule "
         "gradientUnits gradientTransform spreadMethod offset stop-opacity "
         "filterUnits stdDeviation flood-opacity in in2 result dx dy type values "
+        "baseFrequency numOctaves stitchTiles seed marker-end marker-start "
         "maskUnits clipPathUnits preserveAspectRatio font-size font-weight font-family "
         "text-anchor dominant-baseline letter-spacing vector-effect class"
     ).split()
@@ -379,6 +318,9 @@ def validate_svg_v2(svg: str, *, allow_defs: bool = True, allow_text: bool = Fal
                 if not re.fullmatch(_ID, value) or value in ids:
                     reject("invalid or duplicate ID")
                 ids.add(value)
+            elif key in _PROVENANCE_ATTRS:
+                if not re.fullmatch(r"[a-zA-Z0-9_/:.-]+", value):
+                    reject(key)
             elif key in ("href", _XLINK):
                 if not allow_defs or tag not in ("linearGradient", "radialGradient") or not re.fullmatch("#" + _ID, value):
                     reject("href")

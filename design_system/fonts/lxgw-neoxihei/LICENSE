@@ -1,0 +1,39 @@
+LXGW Neo XiHei (霞鹜新晰黑) — cn-fontsource-lxgw-neo-xi-hei-regular@1.0.1
+License: SIL OFL 1.1
+
+
+--- package/README.md ---
+![霞鹜新晰黑](https://cdn.jsdelivr.net/npm/cn-fontsource-lxgw-neo-xi-hei-regular@1.0.1/font.png)
+
+### 开源字体-推荐使用
+> LICENSE: SIL Open Font License 1.1
+
+适用于浏览器的多片段快速加载的中文字库
+- 这是一款基于 IPAex黑体 的中文开源字体，是将日本写法的字体改造成中国大陆规范写法的尝试。
+- 参见:  https://github.com/lxgw/LxgwNeoXiHei
+- 更多字体: WEB在线中文字体搜集:  https://github.com/wc-ex/cn-fontsource
+
+![demo](https://cdn.jsdelivr.net/npm/cn-fontsource-lxgw-neo-xi-hei-regular@1.0.1/demo.png)
+
+### 信息
+- version: Version 1.007;February 26, 2023
+- familyName: LXGW Neo XiHei
+- subfamilyName: Regular
+- fullName: "LXGW Neo XiHei"
+- characterCount: 17037
+
+### 使用
+- CDN 直接调用
+  ```html
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cn-fontsource-lxgw-neo-xi-hei-regular/font.css"></link>
+  <style>
+    html{
+      font-family: Roboto, "LXGW Neo XiHei", sans-serif;
+    }
+  </style>
+  ```
+- 本地化
+  > npm i cn-fontsource-lxgw-neo-xi-hei-regular
+
+  > 加载: font.css
+

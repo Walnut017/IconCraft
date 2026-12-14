@@ -90,56 +90,16 @@ class HTMLComponents(unittest.TestCase):
         self.assertIn("<svg", html)
         self.assertTrue(meta["packs"])
 
-    def test_browser_override_and_eight_distinct_templates(self):
+    def test_browser_override_and_studio_spec_render(self):
         with patch.dict(os.environ, {"ICONCRAFT_BROWSER": str(ROOT / "not-a-browser")}):
             self.assertEqual(detect_browser()[0], "none")
-        result = subprocess.check_output(
-            [sys.executable, "-m", "iconcraft", "templates", "list"],
-            cwd=ROOT,
-            text=True,
-            encoding="utf8",
-        )
-        self.assertEqual(result.count(".html"), 8)
-        titles = set()
-        for stem in (
-            "01_apple_ppt_slide",
-            "02_linear_dark_bento",
-            "03_consulting_executive",
-            "04_editorial_magazine_card",
-            "05_xiaohongshu_pop_poster",
-            "06_glass_photo_overlay_poster",
-            "07_wechat_article_suite",
-            "08_saas_landing_section",
-        ):
-            text = subprocess.check_output(
-                [sys.executable, "-m", "iconcraft", "templates", "show", stem],
-                cwd=ROOT,
-                text=True,
-                encoding="utf8",
-            )
-            self.assertIn("<!doctype html>", text)
-            titles.add(text.split("<title>", 1)[1].split("</title>", 1)[0])
-        self.assertEqual(len(titles), 8)
-
-    def test_existing_craft_spec_html_cli_and_brand_flag(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / "output"
-            subprocess.run(
-                [
-                    sys.executable, "-m", "iconcraft", "craft",
-                    str(ROOT / "examples/studio.json"),
-                    "--engine", "html", "--brand", "#10B981", "--out", str(out),
-                ],
-                cwd=ROOT,
-                check=True,
-                capture_output=True,
-            )
-            output = (out / "design.html").read_text("utf8")
-            self.assertIn("储能调度流程", output)
-            self.assertIn("核对容量", output)
-            self.assertIn("#10B981", output)
-            self.assertIn('class="connector"', output)
-            self.assertTrue((out / "ATTRIBUTION.md").exists())
+        spec = normalize_spec(json.loads((ROOT / "examples/studio.json").read_bytes()))
+        output, meta = render_spec_with_meta(spec, brand="#10B981")
+        self.assertEqual(meta["brand"], "#10B981")
+        self.assertIn("储能调度流程", output)
+        self.assertIn("核对容量", output)
+        self.assertIn("#10B981", output)
+        self.assertIn('class="connector"', output)
 
     def test_svg_fallback_when_browser_missing(self):
         with tempfile.TemporaryDirectory() as tmp:

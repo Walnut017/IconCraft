@@ -1,0 +1,826 @@
+{
+  "schema_version": 1,
+  "categories": {
+    "sans-modern": {
+      "name_zh": "现代黑体",
+      "name_en": "Modern Sans"
+    },
+    "serif-editorial": {
+      "name_zh": "书刊宋体 / 明朝",
+      "name_en": "Editorial Serif & Mincho"
+    },
+    "gov-official": {
+      "name_zh": "正式公文仿宋",
+      "name_en": "Official Document Fangsong"
+    },
+    "kai-regular": {
+      "name_zh": "端庄正楷",
+      "name_en": "Regular Kai"
+    },
+    "weibei-monument": {
+      "name_zh": "魏碑 / 榜书碑刻",
+      "name_en": "Weibei & Monument Stele"
+    },
+    "calligraphy-brush": {
+      "name_zh": "行楷 / 毛笔书法",
+      "name_en": "Brush & Running Script"
+    },
+    "art-poster": {
+      "name_zh": "潮流艺术标题",
+      "name_en": "Art & Poster Display"
+    },
+    "handwritten-sketch": {
+      "name_zh": "手写 / 白板趣味",
+      "name_en": "Handwritten & Sketch"
+    },
+    "mono-data": {
+      "name_zh": "数字 / 代码等宽",
+      "name_en": "Data & Code Monospace"
+    }
+  },
+  "fonts": {
+    "inter": {
+      "id": "inter",
+      "css_family": "IC-inter",
+      "display_name_zh": "Inter 现代西文",
+      "display_name_en": "Inter",
+      "category": "sans-modern",
+      "script": "latin",
+      "weights": [
+        400,
+        600,
+        700
+      ],
+      "license": "SIL OFL 1.1",
+      "upstream": "@fontsource/inter@5.3.2",
+      "slice_count": 6,
+      "total_bytes": 179976,
+      "recommended_for": [
+        "body",
+        "heading",
+        "ui",
+        "ppt"
+      ]
+    },
+    "newsreader": {
+      "id": "newsreader",
+      "css_family": "IC-newsreader",
+      "display_name_zh": "Newsreader 编辑衬线",
+      "display_name_en": "Newsreader",
+      "category": "serif-editorial",
+      "script": "latin",
+      "weights": [
+        400,
+        600,
+        700
+      ],
+      "license": "SIL OFL 1.1",
+      "upstream": "@fontsource/newsreader@5.3.1",
+      "slice_count": 6,
+      "total_bytes": 114688,
+      "recommended_for": [
+        "editorial",
+        "magazine",
+        "latin-serif"
+      ]
+    },
+    "jetbrains-mono": {
+      "id": "jetbrains-mono",
+      "css_family": "IC-jetbrains-mono",
+      "display_name_zh": "JetBrains Mono 工程等宽",
+      "display_name_en": "JetBrains Mono",
+      "category": "mono-data",
+      "script": "latin",
+      "weights": [
+        400,
+        600,
+        700
+      ],
+      "license": "SIL OFL 1.1",
+      "upstream": "@fontsource/jetbrains-mono@5.3.1",
+      "slice_count": 6,
+      "total_bytes": 87256,
+      "recommended_for": [
+        "metric",
+        "code",
+        "tabular-nums"
+      ]
+    },
+    "lxgw-neoxihei": {
+      "id": "lxgw-neoxihei",
+      "css_family": "IC-lxgw-neoxihei",
+      "display_name_zh": "霞鹜新晰黑",
+      "display_name_en": "LXGW Neo XiHei",
+      "category": "sans-modern",
+      "script": "cjk",
+      "weights": [
+        400
+      ],
+      "license": "SIL OFL 1.1",
+      "upstream": "cn-fontsource-lxgw-neo-xi-hei-regular@1.0.1",
+      "slice_count": 199,
+      "total_bytes": 2445456,
+      "recommended_for": [
+        "body",
+        "ppt",
+        "tech",
+        "heading"
+      ]
+    },
+    "hwmct": {
+      "id": "hwmct",
+      "css_family": "IC-hwmct",
+      "display_name_zh": "汇文明朝体",
+      "display_name_en": "Huiwen Mincho",
+      "category": "serif-editorial",
+      "script": "cjk",
+      "weights": [
+        400
+      ],
+      "license": "Public Domain",
+      "upstream": "@chinese-fonts/hwmct@3.0.0",
+      "slice_count": 296,
+      "total_bytes": 11831580,
+      "recommended_for": [
+        "editorial",
+        "magazine",
+        "gov-title",
+        "song"
+      ]
+    },
+    "zhuque-fangsong": {
+      "id": "zhuque-fangsong",
+      "css_family": "IC-zhuque-fangsong",
+      "display_name_zh": "朱雀仿宋",
+      "display_name_en": "Zhuque Fangsong",
+      "category": "gov-official",
+      "script": "cjk",
+      "weights": [
+        400
+      ],
+      "license": "SIL OFL 1.1",
+      "upstream": "@chinese-fonts/zqfs@3.0.0",
+      "slice_count": 92,
+      "total_bytes": 3207452,
+      "recommended_for": [
+        "gov-official",
+        "fangsong",
+        "legal",
+        "document"
+      ]
+    },
+    "lxgw-wenkai": {
+      "id": "lxgw-wenkai",
+      "css_family": "IC-lxgw-wenkai",
+      "display_name_zh": "霞鹜文楷",
+      "display_name_en": "LXGW WenKai",
+      "category": "kai-regular",
+      "script": "cjk",
+      "weights": [
+        400
+      ],
+      "license": "SIL OFL 1.1",
+      "upstream": "lxgw-wenkai-lite-webfont@1.7.0",
+      "slice_count": 97,
+      "total_bytes": 4046944,
+      "recommended_for": [
+        "kai",
+        "reading",
+        "quote",
+        "gov-heading3"
+      ]
+    },
+    "canger-bangshu": {
+      "id": "canger-bangshu",
+      "css_family": "IC-canger-bangshu",
+      "display_name_zh": "仓耳周珂正大榜书",
+      "display_name_en": "Tsanger Zhouke Zhengdabangshu",
+      "category": "weibei-monument",
+      "script": "cjk",
+      "weights": [
+        400
+      ],
+      "license": "Tsanger Free Commercial",
+      "upstream": "@chinese-fonts/cezkzdbs@3.0.0",
+      "slice_count": 212,
+      "total_bytes": 9175036,
+      "recommended_for": [
+        "weibei",
+        "display",
+        "monument",
+        "poster",
+        "vertical"
+      ]
+    },
+    "jiangxi-zhuokai": {
+      "id": "jiangxi-zhuokai",
+      "css_family": "IC-jiangxi-zhuokai",
+      "display_name_zh": "江西拙楷",
+      "display_name_en": "Jiangxi Zhuokai",
+      "category": "weibei-monument",
+      "script": "cjk",
+      "weights": [
+        400
+      ],
+      "license": "Free Commercial",
+      "upstream": "@chinese-fonts/jxzk@3.0.0",
+      "slice_count": 130,
+      "total_bytes": 5846892,
+      "recommended_for": [
+        "stele-kai",
+        "culture",
+        "heading",
+        "whiteboard"
+      ]
+    },
+    "honglei-xingshu": {
+      "id": "honglei-xingshu",
+      "css_family": "IC-honglei-xingshu",
+      "display_name_zh": "鸿雷行书简体",
+      "display_name_en": "Honglei Xingshu",
+      "category": "calligraphy-brush",
+      "script": "cjk",
+      "weights": [
+        400
+      ],
+      "license": "Free Commercial",
+      "upstream": "@chinese-fonts/hlxsjt@3.0.0",
+      "slice_count": 151,
+      "total_bytes": 5752412,
+      "recommended_for": [
+        "calligraphy",
+        "brush",
+        "poster",
+        "vertical"
+      ]
+    },
+    "ma-shan-zheng": {
+      "id": "ma-shan-zheng",
+      "css_family": "IC-ma-shan-zheng",
+      "display_name_zh": "马善政毛笔楷书",
+      "display_name_en": "Ma Shan Zheng",
+      "category": "calligraphy-brush",
+      "script": "cjk",
+      "weights": [
+        400
+      ],
+      "license": "SIL OFL 1.1",
+      "upstream": "@fontsource/ma-shan-zheng@5.3.2",
+      "slice_count": 92,
+      "total_bytes": 3566236,
+      "recommended_for": [
+        "calligraphy",
+        "brush-kai",
+        "quote",
+        "culture"
+      ]
+    },
+    "smiley-sans": {
+      "id": "smiley-sans",
+      "css_family": "IC-smiley-sans",
+      "display_name_zh": "得意黑",
+      "display_name_en": "Smiley Sans",
+      "category": "art-poster",
+      "script": "cjk",
+      "weights": [
+        400
+      ],
+      "license": "SIL OFL 1.1",
+      "upstream": "@chinese-fonts/dyh@3.0.0",
+      "slice_count": 59,
+      "total_bytes": 1655948,
+      "recommended_for": [
+        "poster",
+        "art-display",
+        "xiaohongshu",
+        "title"
+      ]
+    },
+    "youshe-biaotihei": {
+      "id": "youshe-biaotihei",
+      "css_family": "IC-youshe-biaotihei",
+      "display_name_zh": "优设标题黑",
+      "display_name_en": "YouSheBiaoTiHei",
+      "category": "art-poster",
+      "script": "cjk",
+      "weights": [
+        400
+      ],
+      "license": "YouShe Free Commercial",
+      "upstream": "@chinese-fonts/ysbth@3.0.0",
+      "slice_count": 37,
+      "total_bytes": 849816,
+      "recommended_for": [
+        "poster",
+        "banner",
+        "impact-title"
+      ]
+    },
+    "zcool-xiaowei": {
+      "id": "zcool-xiaowei",
+      "css_family": "IC-zcool-xiaowei",
+      "display_name_zh": "站酷小薇LOGO体",
+      "display_name_en": "ZCOOL XiaoWei",
+      "category": "art-poster",
+      "script": "cjk",
+      "weights": [
+        400
+      ],
+      "license": "SIL OFL 1.1",
+      "upstream": "@fontsource/zcool-xiaowei@5.3.1",
+      "slice_count": 92,
+      "total_bytes": 3269560,
+      "recommended_for": [
+        "luxury-serif",
+        "magazine",
+        "display",
+        "logo"
+      ]
+    },
+    "zcool-kuaile": {
+      "id": "zcool-kuaile",
+      "css_family": "IC-zcool-kuaile",
+      "display_name_zh": "站酷快乐体",
+      "display_name_en": "ZCOOL KuaiLe",
+      "category": "handwritten-sketch",
+      "script": "cjk",
+      "weights": [
+        400
+      ],
+      "license": "SIL OFL 1.1",
+      "upstream": "@fontsource/zcool-kuaile@5.3.1",
+      "slice_count": 93,
+      "total_bytes": 1017972,
+      "recommended_for": [
+        "sketch",
+        "whiteboard",
+        "playful",
+        "annotation"
+      ]
+    }
+  },
+  "modes": {
+    "modern-tech": {
+      "label_zh": "现代科技（无衬线黑体）",
+      "display": "lxgw-neoxihei",
+      "heading": "lxgw-neoxihei",
+      "body": "lxgw-neoxihei",
+      "accent": "inter",
+      "mono": "jetbrains-mono",
+      "latin": "inter",
+      "system_fallbacks": {
+        "display": [
+          "PingFang SC",
+          "Microsoft YaHei",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "heading": [
+          "PingFang SC",
+          "Microsoft YaHei",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "body": [
+          "PingFang SC",
+          "Microsoft YaHei",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "accent": [
+          "PingFang SC",
+          "Microsoft YaHei",
+          "sans-serif"
+        ],
+        "mono": [
+          "SF Mono",
+          "Consolas",
+          "Noto Sans Mono CJK SC",
+          "monospace"
+        ]
+      },
+      "type_scale": {
+        "display": 44,
+        "h1": 34,
+        "h2": 24,
+        "body": 14.5,
+        "caption": 12,
+        "metric": 42
+      },
+      "line_height_body": 1.62,
+      "tracking_display": "-0.025em",
+      "supports_vertical": false
+    },
+    "gov-official": {
+      "label_zh": "正式公文（国标红头/仿宋体系）",
+      "display": "hwmct",
+      "heading": "lxgw-neoxihei",
+      "body": "zhuque-fangsong",
+      "accent": "lxgw-wenkai",
+      "mono": "jetbrains-mono",
+      "latin": "newsreader",
+      "system_fallbacks": {
+        "display": [
+          "FZXiaoBiaoSong-B05S",
+          "方正小标宋简体",
+          "Songti SC",
+          "Noto Serif CJK SC",
+          "SimSun",
+          "serif"
+        ],
+        "heading": [
+          "SimHei",
+          "黑体",
+          "Heiti SC",
+          "Microsoft YaHei",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "body": [
+          "FangSong_GB2312",
+          "仿宋_GB2312",
+          "FangSong",
+          "仿宋",
+          "STFangsong",
+          "Noto Serif CJK SC",
+          "serif"
+        ],
+        "accent": [
+          "KaiTi_GB2312",
+          "楷体_GB2312",
+          "KaiTi",
+          "楷体",
+          "STKaiti",
+          "serif"
+        ],
+        "mono": [
+          "Consolas",
+          "Noto Sans Mono CJK SC",
+          "monospace"
+        ]
+      },
+      "type_scale": {
+        "display": 46,
+        "h1": 34,
+        "h2": 22,
+        "body": 15.0,
+        "caption": 12,
+        "metric": 38
+      },
+      "line_height_body": 1.75,
+      "tracking_display": "0.02em",
+      "supports_vertical": false
+    },
+    "weibei-culture": {
+      "label_zh": "魏碑国风（榜书碑刻 + 端楷）",
+      "display": "canger-bangshu",
+      "heading": "jiangxi-zhuokai",
+      "body": "lxgw-wenkai",
+      "accent": "hwmct",
+      "mono": "jetbrains-mono",
+      "latin": "newsreader",
+      "system_fallbacks": {
+        "display": [
+          "STXinwei",
+          "华文新魏",
+          "LiSu",
+          "隶书",
+          "Noto Serif CJK SC",
+          "serif"
+        ],
+        "heading": [
+          "STXinwei",
+          "华文新魏",
+          "STKaiti",
+          "楷体",
+          "serif"
+        ],
+        "body": [
+          "STKaiti",
+          "KaiTi",
+          "Noto Serif CJK SC",
+          "serif"
+        ],
+        "accent": [
+          "Songti SC",
+          "SimSun",
+          "Noto Serif CJK SC",
+          "serif"
+        ],
+        "mono": [
+          "Consolas",
+          "monospace"
+        ]
+      },
+      "type_scale": {
+        "display": 52,
+        "h1": 36,
+        "h2": 24,
+        "body": 15.0,
+        "caption": 12,
+        "metric": 40
+      },
+      "line_height_body": 1.72,
+      "tracking_display": "0.04em",
+      "supports_vertical": true
+    },
+    "calligraphy-editorial": {
+      "label_zh": "行楷书法（水墨行书 + 明朝正文）",
+      "display": "honglei-xingshu",
+      "heading": "ma-shan-zheng",
+      "body": "hwmct",
+      "accent": "lxgw-wenkai",
+      "mono": "jetbrains-mono",
+      "latin": "newsreader",
+      "system_fallbacks": {
+        "display": [
+          "STXingkai",
+          "华文行楷",
+          "FZShuTi",
+          "方正舒体",
+          "STKaiti",
+          "serif"
+        ],
+        "heading": [
+          "STXingkai",
+          "STKaiti",
+          "楷体",
+          "serif"
+        ],
+        "body": [
+          "Songti SC",
+          "Noto Serif CJK SC",
+          "SimSun",
+          "serif"
+        ],
+        "accent": [
+          "KaiTi",
+          "STKaiti",
+          "serif"
+        ],
+        "mono": [
+          "Consolas",
+          "monospace"
+        ]
+      },
+      "type_scale": {
+        "display": 54,
+        "h1": 36,
+        "h2": 24,
+        "body": 15.0,
+        "caption": 12,
+        "metric": 40
+      },
+      "line_height_body": 1.74,
+      "tracking_display": "0.03em",
+      "supports_vertical": true
+    },
+    "poster-impact": {
+      "label_zh": "潮流海报（得意黑 + 优设标题黑）",
+      "display": "smiley-sans",
+      "heading": "youshe-biaotihei",
+      "body": "lxgw-neoxihei",
+      "accent": "zcool-xiaowei",
+      "mono": "jetbrains-mono",
+      "latin": "inter",
+      "system_fallbacks": {
+        "display": [
+          "PingFang SC",
+          "Microsoft YaHei",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "heading": [
+          "PingFang SC",
+          "Microsoft YaHei",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "body": [
+          "PingFang SC",
+          "Microsoft YaHei",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "accent": [
+          "Songti SC",
+          "Noto Serif CJK SC",
+          "serif"
+        ],
+        "mono": [
+          "SF Mono",
+          "Consolas",
+          "monospace"
+        ]
+      },
+      "type_scale": {
+        "display": 50,
+        "h1": 36,
+        "h2": 24,
+        "body": 14.5,
+        "caption": 12,
+        "metric": 44
+      },
+      "line_height_body": 1.6,
+      "tracking_display": "-0.015em",
+      "supports_vertical": false
+    },
+    "magazine-vintage": {
+      "label_zh": "复古刊物（小薇艺术衬线 + 汇文明朝）",
+      "display": "zcool-xiaowei",
+      "heading": "hwmct",
+      "body": "lxgw-wenkai",
+      "accent": "newsreader",
+      "mono": "jetbrains-mono",
+      "latin": "newsreader",
+      "system_fallbacks": {
+        "display": [
+          "Songti SC",
+          "Noto Serif CJK SC",
+          "Georgia",
+          "serif"
+        ],
+        "heading": [
+          "Songti SC",
+          "Noto Serif CJK SC",
+          "SimSun",
+          "serif"
+        ],
+        "body": [
+          "STKaiti",
+          "Noto Serif CJK SC",
+          "serif"
+        ],
+        "accent": [
+          "Georgia",
+          "Noto Serif CJK SC",
+          "serif"
+        ],
+        "mono": [
+          "SF Mono",
+          "Consolas",
+          "monospace"
+        ]
+      },
+      "type_scale": {
+        "display": 46,
+        "h1": 34,
+        "h2": 23,
+        "body": 15.0,
+        "caption": 12,
+        "metric": 40
+      },
+      "line_height_body": 1.72,
+      "tracking_display": "-0.01em",
+      "supports_vertical": false
+    },
+    "executive-consult": {
+      "label_zh": "高管咨询（晰黑标题 + 明朝要点）",
+      "display": "lxgw-neoxihei",
+      "heading": "hwmct",
+      "body": "lxgw-neoxihei",
+      "accent": "inter",
+      "mono": "jetbrains-mono",
+      "latin": "inter",
+      "system_fallbacks": {
+        "display": [
+          "Microsoft YaHei",
+          "PingFang SC",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "heading": [
+          "Songti SC",
+          "Noto Serif CJK SC",
+          "SimSun",
+          "serif"
+        ],
+        "body": [
+          "Microsoft YaHei",
+          "PingFang SC",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "accent": [
+          "Georgia",
+          "sans-serif"
+        ],
+        "mono": [
+          "Consolas",
+          "monospace"
+        ]
+      },
+      "type_scale": {
+        "display": 42,
+        "h1": 32,
+        "h2": 22,
+        "body": 14.0,
+        "caption": 12,
+        "metric": 42
+      },
+      "line_height_body": 1.6,
+      "tracking_display": "-0.02em",
+      "supports_vertical": false
+    },
+    "sketch-whiteboard": {
+      "label_zh": "手绘白板（快乐体 + 拙楷 + 文楷）",
+      "display": "zcool-kuaile",
+      "heading": "jiangxi-zhuokai",
+      "body": "lxgw-wenkai",
+      "accent": "zcool-kuaile",
+      "mono": "jetbrains-mono",
+      "latin": "inter",
+      "system_fallbacks": {
+        "display": [
+          "PingFang SC",
+          "Microsoft YaHei",
+          "Noto Sans CJK SC",
+          "cursive",
+          "sans-serif"
+        ],
+        "heading": [
+          "STKaiti",
+          "Noto Serif CJK SC",
+          "cursive",
+          "serif"
+        ],
+        "body": [
+          "STKaiti",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "accent": [
+          "cursive",
+          "sans-serif"
+        ],
+        "mono": [
+          "Consolas",
+          "monospace"
+        ]
+      },
+      "type_scale": {
+        "display": 44,
+        "h1": 32,
+        "h2": 22,
+        "body": 14.5,
+        "caption": 12,
+        "metric": 38
+      },
+      "line_height_body": 1.65,
+      "tracking_display": "0em",
+      "supports_vertical": false
+    },
+    "mono-engineering": {
+      "label_zh": "工程看板（等宽数字 + 现代黑体）",
+      "display": "jetbrains-mono",
+      "heading": "lxgw-neoxihei",
+      "body": "lxgw-neoxihei",
+      "accent": "jetbrains-mono",
+      "mono": "jetbrains-mono",
+      "latin": "jetbrains-mono",
+      "system_fallbacks": {
+        "display": [
+          "JetBrains Mono",
+          "SF Mono",
+          "Consolas",
+          "Noto Sans CJK SC",
+          "monospace"
+        ],
+        "heading": [
+          "PingFang SC",
+          "Microsoft YaHei",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "body": [
+          "PingFang SC",
+          "Microsoft YaHei",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "accent": [
+          "SF Mono",
+          "Consolas",
+          "monospace"
+        ],
+        "mono": [
+          "SF Mono",
+          "Consolas",
+          "Noto Sans Mono CJK SC",
+          "monospace"
+        ]
+      },
+      "type_scale": {
+        "display": 42,
+        "h1": 32,
+        "h2": 22,
+        "body": 14.0,
+        "caption": 12,
+        "metric": 46
+      },
+      "line_height_body": 1.6,
+      "tracking_display": "-0.02em",
+      "supports_vertical": false
+    }
+  }
+}

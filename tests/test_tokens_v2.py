@@ -39,7 +39,7 @@ class TokenTestsV2(unittest.TestCase):
             self.assertGreaterEqual(lch(actual)[1], 0.78 * lch(base)[1])
 
     def test_builtin_and_arbitrary_brand_themes(self):
-        self.assertEqual(len(RECIPES), 8)
+        self.assertEqual(len(RECIPES), 10)
         brands = "FACC15 FF6B8B 34D399 0F3A66 0EA5E9 10B981 E11D48 818CF8 F97316 64748B 000000 FFFFFF".split()
         for name in RECIPES:
             self.check_theme(get_theme(name))
@@ -79,16 +79,18 @@ class TokenTestsV2(unittest.TestCase):
             with self.assertRaises(Problem):
                 validate_svg_v2(f'<svg><rect id="x" fill="#abc" style="{bad}"/></svg>')
 
-    def test_palette_cli(self):
+    def test_catalog_themes_cli(self):
         def run(*args):
             return subprocess.check_output(
-                [sys.executable, "-S", "-m", "iconcraft", "palette", *args],
+                [sys.executable, "-S", "-m", "iconcraft", "catalog", "themes", *args],
                 encoding="utf8",
             )
 
         css_out = run("--theme", "linear-dark", "--format", "css")
         self.assertIn("--ink-primary:", css_out)
         self.assertIn("--hero-gradient:", css_out)
+        self.assertIn("--space-3:", css_out)
+        self.assertIn("--neutral-1:", css_out)
         self.assertEqual(json.loads(run("--brand", "#0EA5E9"))["brand_primary"], "#0EA5E9")
         xml = run("--brand", "#E11D48", "--mood", "editorial-warm", "--format", "pptx-theme")
         self.assertEqual(ET.fromstring(xml).find(".//{*}accent1/{*}srgbClr").get("val"), "E11D48")

@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "files": {
+    "components/display.css": {
+      "sha256": "571805bbac9985e849dcb08fbbbd8a16278132027bd8ef6cd2690d6e530a1cc3",
+      "bytes": 11259
+    },
+    "components/prose.css": {
+      "sha256": "9ac8e24f408c0c8f4cbdbbd6583f3a8536a89a62faeb8f2e5c3f57e8d72f4319",
+      "bytes": 4307
+    },
+    "components/registry.json": {
+      "sha256": "d706aed8b75bfaabb5da5979684c4ab70a4a5cbc3270e1f1ad573660fc87c05d",
+      "bytes": 14690
+    },
+    "components/ui-base.css": {
+      "sha256": "ee61b63d9e739890c48c008ada61a23165e65c731d416c2b74b69a0656e528ac",
+      "bytes": 10883
+    },
+    "fonts/registry.json": {
+      "sha256": "5208a98497723dc52a08389cb88ab70ccf27f8a2ef46dceb84a191633488d5d5",
+      "bytes": 19863
+    },
+    "media/PHOTO_CREDIT.md": {
+      "sha256": "b3ba8388c8c61662e845764870e805d71b0cc8df3d13cf5aa389cc7e9eeab9f2",
+      "bytes": 451
+    },
+    "media/nasa_earth.jpg": {
+      "sha256": "968fce4cd06bc03da47e11f87d7d07a8380f5ac197f34e643bbbcf89c3709139",
+      "bytes": 86019
+    },
+    "shapes/accent-blob-organic.svg": {
+      "sha256": "59e36a36499ad2cd41ebfd46b07c2de08c52d97ed5072f100f67d8badf94bff8",
+      "bytes": 814
+    },
+    "shapes/accent-blob-soft.svg": {
+      "sha256": "21205573a1f16554686eef94862902cf01637226895e25f522912aa19b093ee0",
+      "bytes": 685
+    },
+    "shapes/accent-radial-burst.svg": {
+      "sha256": "02ff9c6b029e355256f66b0ec4aff8358c399ab845feb88eaf4aeac868f2a057",
+      "bytes": 2805
+    },
+    "shapes/bg-grid-fade-dots.svg": {
+      "sha256": "1d90799fff27bad14011759030677edb5375330ace631d391c4d01e9432ccfe1",
+      "bytes": 30104
+    },
+    "shapes/bg-low-poly-dark.svg": {
+      "sha256": "8a38d66d69483a894eb236d5dac5e5a7533455824448ac25a8415a8111717ef5",
+      "bytes": 12525
+    },
+    "shapes/bg-peaks-hero.svg": {
+      "sha256": "f379dfefb1233d3df2d921c840ee332cb2af1e58291f72c4a0628d7526fa7184",
+      "bytes": 1296
+    },
+    "shapes/bg-topo-subtle.svg": {
+      "sha256": "bac4a34515c9ff6cb250108b67aee4cd9cb8015e7e12bef7375e017398e6d6f3",
+      "bytes": 12024
+    },
+    "shapes/bg-waves-hero.svg": {
+      "sha256": "cae3101a3e81f69d28adcb0925659eba4d94425a57813f240e3ed16490239f94",
+      "bytes": 1937
+    },
+    "shapes/bg-waves-layered.svg": {
+      "sha256": "3cca8e8426b6c899c7362ec5fa5de88327bbb84a1fc9f71919ab8c7e29302b4c",
+      "bytes": 2350
+    },
+    "shapes/divider-cloud-knot.svg": {
+      "sha256": "e6fe4f6bd23edc27b3c8d1c68dc2006c81dff45f935589b33d80edc6217f694d",
+      "bytes": 725
+    },
+    "shapes/divider-diamond-rule.svg": {
+      "sha256": "fc39abffe818a888a9f8b18f61a8a8584cc02735de0be8c1d035f9aa817cba92",
+      "bytes": 454
+    },
+    "shapes/divider-double-hairline.svg": {
+      "sha256": "bd9ce7efcba633870538db3030e6d6e1c698e3efa10cbeda1569ffe8447db9a3",
+      "bytes": 341
+    },
+    "shapes/frame-corner-bracket.svg": {
+      "sha256": "6da543b6056f6dff7a81e6ea073baf1f5c786da46823f8fc915cf9398cb9a571",
+      "bytes": 666
+    },
+    "shapes/frame-corner-huiwen.svg": {
+      "sha256": "08bb389d5f949651647633c2ae0eaa230db89b7d6f4ae1fa78f28c8c01f35c2a",
+      "bytes": 725
+    },
+    "shapes/registry.json": {
+      "sha256": "2fcd261d629aad6dcaf7fed378006ba1c463ee9a5f8e8aaefa9c502c8d272f09",
+      "bytes": 9943
+    },
+    "shapes/seal-baiwen.svg": {
+      "sha256": "8637208da7c39fc175a56c2d21b9c7082ba8239842b795cc682ffca4fc637b7e",
+      "bytes": 741
+    },
+    "shapes/seal-zhuwen.svg": {
+      "sha256": "fa9c6c8611fc923ef63f4bacd521d54067472b4996848c893bc306da10c24e94",
+      "bytes": 800
+    },
+    "shapes/texture-grid-fade-lines.svg": {
+      "sha256": "311858f2b9fc605fc1ccbf6fe31cfa97ec560e9faaf8e0cb66271f3974f365d6",
+      "bytes": 3788
+    },
+    "shapes/texture-paper-grain.svg": {
+      "sha256": "2d0ccb889c7427ddb37bd9a3a20388b69cdb741cafeeec068af6ca18a85e7818",
+      "bytes": 455
+    },
+    "tokens/LICENSE.open-color": {
+      "sha256": "62f1f7f590dd772b61fe8e07eff8c52de11d545f3ba079bc25b38a82a6ea4bae",
+      "bytes": 1064
+    },
+    "tokens/LICENSE.open-props": {
+      "sha256": "fed3aa342094f6bb33701d09133c159a4c124e509ede255a889dd2c28ec3ab6e",
+      "bytes": 1068
+    },
+    "tokens/LICENSE.radix-colors": {
+      "sha256": "9c400881b9139571aa7acc3bd6e422a4f05223b4519169fb661298fb44bf228e",
+      "bytes": 1062
+    },
+    "tokens/open-color.palettes.json": {
+      "sha256": "8699cfc95ad8224d4dcd40e4fff60a380cfbb4619c6aebc2a550ca98db2b7348",
+      "bytes": 3223
+    },
+    "tokens/open-props.primitives.json": {
+      "sha256": "5ad71f52c770c459460a4c6107d201e95aec653404be2e37a14eea7859599bd6",
+      "bytes": 8084
+    },
+    "tokens/radix-colors.scales.json": {
+      "sha256": "fc509a19f094efeaa5a98b94b520da0815addcf8d28d6f4c8fc62f9c18f49ca9",
+      "bytes": 20629
+    }
+  },
+  "fonts": {
+    "inter": {
+      "upstream": "@fontsource/inter@5.3.2",
+      "license": "SIL OFL 1.1",
+      "css_sha256": "f4388ff913b6136c309dcae60c7d06637375875bf0f1ee568d54569804d07522",
+      "slice_count": 6,
+      "total_bytes": 179976,
+      "tree_sha256": "9e390733c83a227bafe9dd3a624817a53253edf060d488c4e26f78bbeb55c872"
+    },
+    "newsreader": {
+      "upstream": "@fontsource/newsreader@5.3.1",
+      "license": "SIL OFL 1.1",
+      "css_sha256": "1f8e07a94fefef85daf06eb96407d62c584190b4d9892ac5716545a0e9756746",
+      "slice_count": 6,
+      "total_bytes": 114688,
+      "tree_sha256": "b24102cd9b106ce1a0d0f707d37451a226ed25482af2bd9c29c068af1b9b0f4f"
+    },
+    "jetbrains-mono": {
+      "upstream": "@fontsource/jetbrains-mono@5.3.1",
+      "license": "SIL OFL 1.1",
+      "css_sha256": "0108a59ff22bfad1fbe4ef80f83c871192bb98876ef216ed57d64b38198ffabb",
+      "slice_count": 6,
+      "total_bytes": 87256,
+      "tree_sha256": "8815b33806ec524792ade193bca15be0340d07e8170a8c1f87ee8187a6b7f879"
+    },
+    "lxgw-neoxihei": {
+      "upstream": "cn-fontsource-lxgw-neo-xi-hei-regular@1.0.1",
+      "license": "SIL OFL 1.1",
+      "css_sha256": "dcea4e8afa4334fcc9c9d761b020c21c69a4cc2b830ec666d149960161aeeee5",
+      "slice_count": 199,
+      "total_bytes": 2445456,
+      "tree_sha256": "e6f42f561decee4791c227f4070db1f98c60ee948d72e031491c5e862a9f6e3f"
+    },
+    "hwmct": {
+      "upstream": "@chinese-fonts/hwmct@3.0.0",
+      "license": "Public Domain",
+      "css_sha256": "ee74b5f63a3d2497b29d9fc25a1fb96a93859e773b303c8abac9928f0b71eda3",
+      "slice_count": 296,
+      "total_bytes": 11831580,
+      "tree_sha256": "8ad16082df5815ecfe5b1dd77c2a4457ee697d1b6a1a359b7ab1fad84a9935c5"
+    },
+    "zhuque-fangsong": {
+      "upstream": "@chinese-fonts/zqfs@3.0.0",
+      "license": "SIL OFL 1.1",
+      "css_sha256": "15ccf0f608a9537f0c7cfae16f6edabdcd163c268ce87f9a26b017cd3d4dc6a0",
+      "slice_count": 92,
+      "total_bytes": 3207452,
+      "tree_sha256": "242f282fe738f14f44ac96ca645a99a434f944c30b1435583dadfd092b02540c"
+    },
+    "lxgw-wenkai": {
+      "upstream": "lxgw-wenkai-lite-webfont@1.7.0",
+      "license": "SIL OFL 1.1",
+      "css_sha256": "7d23735036c182d3eeea514360109a5a853698e0611653a8f15b5ee3f6778227",
+      "slice_count": 97,
+      "total_bytes": 4046944,
+      "tree_sha256": "3fa5eaa2abce0a922ff1cb65886c3c5b98f3797ea6e7ea7954bc8c57b8b4d7de"
+    },
+    "canger-bangshu": {
+      "upstream": "@chinese-fonts/cezkzdbs@3.0.0",
+      "license": "Tsanger Free Commercial",
+      "css_sha256": "dc70607a2208feaf79a720de7f14b1699c96a4bd2d0af1fa37dc538659f1b042",
+      "slice_count": 212,
+      "total_bytes": 9175036,
+      "tree_sha256": "c20d5690b081b0c9dbe2da10f994d5185e76cd360d1100c0833de718cd7e6c10"
+    },
+    "jiangxi-zhuokai": {
+      "upstream": "@chinese-fonts/jxzk@3.0.0",
+      "license": "Free Commercial",
+      "css_sha256": "e9b7ff896032347dff1b8b57efe87f3dc52557e1a323963619e62f1634672a36",
+      "slice_count": 130,
+      "total_bytes": 5846892,
+      "tree_sha256": "38891a2e5598b13fded2acc4ef3ea4e0cdd24f76d234ce63465fc1d561784610"
+    },
+    "honglei-xingshu": {
+      "upstream": "@chinese-fonts/hlxsjt@3.0.0",
+      "license": "Free Commercial",
+      "css_sha256": "3128c858c99401a6ab99b4874b90648b3336f57348163f1a760c91b6fc3ab180",
+      "slice_count": 151,
+      "total_bytes": 5752412,
+      "tree_sha256": "9404c58f387ca80663228c942bab75c8fdbf6a04caa4bdedfc7f9f0c8b901388"
+    },
+    "ma-shan-zheng": {
+      "upstream": "@fontsource/ma-shan-zheng@5.3.2",
+      "license": "SIL OFL 1.1",
+      "css_sha256": "f16be6e972655910a257f7deb2e2bfece57aa52b766ea6f071d4a1aa639dc058",
+      "slice_count": 92,
+      "total_bytes": 3566236,
+      "tree_sha256": "58b87bb40d810141f36b92b662a85303ed48d3ee47e7989300c596ee3fd482b9"
+    },
+    "smiley-sans": {
+      "upstream": "@chinese-fonts/dyh@3.0.0",
+      "license": "SIL OFL 1.1",
+      "css_sha256": "9c426a47548e813e83989d4115a130f5076b18def0d1a4fcb628bce1d30390ad",
+      "slice_count": 59,
+      "total_bytes": 1655948,
+      "tree_sha256": "998bf38bffdb3087b64503d76b2cf74d9cd792cea602b7a8f90ac29a15e800a4"
+    },
+    "youshe-biaotihei": {
+      "upstream": "@chinese-fonts/ysbth@3.0.0",
+      "license": "YouShe Free Commercial",
+      "css_sha256": "09ce5250f23cbf187706d1ae77583b32856d53ef9982258ee5041dfe167605e1",
+      "slice_count": 37,
+      "total_bytes": 849816,
+      "tree_sha256": "9be9e0d879cf2527ed84f83db491136d167cf068118d8768c78338ed3db12085"
+    },
+    "zcool-xiaowei": {
+      "upstream": "@fontsource/zcool-xiaowei@5.3.1",
+      "license": "SIL OFL 1.1",
+      "css_sha256": "41a7076b30473fd5f6eb92adff788b168d321d2f9448a918672fdb096d51e84f",
+      "slice_count": 92,
+      "total_bytes": 3269560,
+      "tree_sha256": "0572e9e5ad3ca7a4e83ba20bff40ace12075fe2311fecab621efdbd67ec9dcaa"
+    },
+    "zcool-kuaile": {
+      "upstream": "@fontsource/zcool-kuaile@5.3.1",
+      "license": "SIL OFL 1.1",
+      "css_sha256": "7c2d10cc02eb31ac4c3801b99a31448fca0288f1ecc1591da19402d86f2330c1",
+      "slice_count": 93,
+      "total_bytes": 1017972,
+      "tree_sha256": "87d52a9f29de8a89b48a76892af914db19bd9fae605813ff975d8e6187256eb2"
+    }
+  }
+}

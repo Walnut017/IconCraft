@@ -1,13 +1,35 @@
-"""Serialize ThemeTokens into CSS custom properties and OOXML DrawingML theme XML."""
+"""Serialize ThemeTokens v3 into three-tier CSS (fonts + primitives + theme vars) and OOXML DrawingML theme XML."""
 from dataclasses import asdict
 from xml.etree import ElementTree as ET
 
+from ..fonts import get_vault
+from .color import hex_to_srgb, luminance
+from .primitives import emit_primitives_css
 
-def css(theme, selector: str = ":root") -> str:
+
+def css(
+    theme,
+    selector: str = ":root",
+    *,
+    include_primitives: bool = True,
+    include_fonts: bool = True,
+) -> str:
+    sections: list[str] = []
+    if include_fonts and getattr(theme, "required_fonts", ()):
+        font_css = get_vault().render_font_face_css(theme.required_fonts)
+        if font_css.strip():
+            sections.append(font_css.strip())
+
+    if include_primitives:
+        dark = luminance(hex_to_srgb(theme.canvas_bg)) < 0.20
+        sections.append(emit_primitives_css(dark=dark, selector=selector))
+
     lines = [f"{selector} {{"]
 
     def emit(key, value):
         key = key.replace("_", "-")
+        if key == "required-fonts":
+            return
         if isinstance(value, dict):
             for name, child in value.items():
                 emit(f"{key}-{name}", child)
@@ -23,12 +45,19 @@ def css(theme, selector: str = ":root") -> str:
     for key, value in asdict(theme).items():
         emit(key, value)
 
+    # Clean semantic aliases for neutral 1-12 and categorical data palette 0-5
+    for step, color in getattr(theme, "neutral_scale", {}).items():
+        lines.append(f"  --neutral-{step}: {color};")
+    for idx, color in enumerate(getattr(theme, "data_palette", ())):
+        lines.append(f"  --data-{idx}: {color};")
+
     lines.append("  --hero-gradient: linear-gradient(125deg, var(--hero-gradient-stops));")
     lines.append("  --subtle-gradient: linear-gradient(135deg, var(--subtle-surface-gradient));")
     lines.append("  --compare-a-gradient: linear-gradient(135deg, var(--compare-a-tokens-stops));")
     lines.append("  --compare-b-gradient: linear-gradient(135deg, var(--compare-b-tokens-stops));")
     lines.append("}")
-    return "\n".join(lines)
+    sections.append("\n".join(lines))
+    return "\n\n".join(sections)
 
 
 def pptx_theme(t) -> str:
@@ -63,7 +92,7 @@ def pptx_theme(t) -> str:
         font = child(fonts, "a:" + tag)
         latin_name = stack.split(",")[0].strip().strip('"').strip("'")
         child(font, "a:latin", typeface=latin_name)
-        child(font, "a:ea", typeface="SimSun" if "SimSun" in stack else "Microsoft YaHei")
+        child(font, "a:ea", typeface="SimSun" if "SimSun" in stack or "FangSong" in stack else "Microsoft YaHei")
         child(font, "a:cs", typeface="Arial")
 
     fmt = child(elements, "a:fmtScheme", name=t.name)

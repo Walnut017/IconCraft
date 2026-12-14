@@ -19,8 +19,10 @@ class SuperCatalogTests(unittest.TestCase):
             "lucide", "phosphor", "phosphor-regular", "phosphor-fill", "phosphor-thin",
             "tabler-outline", "tabler-filled", "remix-line", "remix-fill", "iconpark",
         }
-        self.assertTrue(expected <= set(self.cat.packs.keys()))
-        self.assertGreaterEqual(len(self.cat.assets), 20000)
+        self.assertEqual(set(self.cat.packs.keys()), expected)
+        self.assertNotIn("outline", self.cat.packs)
+        self.assertNotIn("duotone", self.cat.packs)
+        self.assertEqual(len(self.cat.assets), 21393)
         self.assertLess(self.init_ms, 1500.0, f"Catalog init too slow: {self.init_ms:.1f}ms")
 
     def test_cross_library_bilingual_and_weight_search(self):

@@ -1,3 +1,4 @@
+"""IconCraft v3.0 unified CLI entrypoint."""
 import argparse
 from dataclasses import asdict
 import importlib.util
@@ -6,70 +7,127 @@ from pathlib import Path
 import sys
 
 from . import VERSION
-from .catalog import Catalog, Problem
-from .media import raster, sheet
-from .pipeline import dump, plan, render, verify
-from .review import PROFILES, compare, score
+from .catalog import Catalog, Problem, import_svg
 from .search import rank
 
 
+def dump(data) -> str:
+    return json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+
+
+def _register_catalog(subs, recipes: tuple[str, ...], font_modes: tuple[str, ...]) -> None:
+    cat_parser = subs.add_parser("catalog", help="Discover offline icons, fonts, themes, colors, and primitives")
+    cat_subs = cat_parser.add_subparsers(dest="catalog_kind", required=True)
+
+    p_icons = cat_subs.add_parser("icons", help="Search 21,393 offline icons with bilingual & metaphor ranking")
+    p_icons.add_argument("query")
+    p_icons.add_argument("--domain", default="")
+    p_icons.add_argument("--family", default="all")
+    p_icons.add_argument("--weight", choices=("all", "outline", "duotone", "filled", "thin"), default=None)
+    p_icons.add_argument("--top", type=int, default=6)
+
+    p_fonts = cat_subs.add_parser("fonts", help="List bundled multi-style Chinese/Latin font families")
+    p_fonts.add_argument("--category", default=None)
+
+    p_modes = cat_subs.add_parser("font-modes", help="List or inspect Typography Modes")
+    p_modes.add_argument("--mode", choices=font_modes, default=None)
+
+    p_themes = cat_subs.add_parser("themes", help="Inspect themes or derive from --brand hex")
+    src = p_themes.add_mutually_exclusive_group(required=False)
+    src.add_argument("--theme", choices=recipes)
+    src.add_argument("--brand")
+    p_themes.add_argument("--mood", choices=recipes)
+    p_themes.add_argument("--font-mode", choices=font_modes, default=None)
+    p_themes.add_argument("--format", choices=("json", "css", "pptx-theme"), default="json")
+
+    p_colors = cat_subs.add_parser("colors", help="Inspect Radix 12-step scales and Open Color palettes")
+    p_colors.add_argument("--system", choices=("all", "radix", "open-color"), default="all")
+    p_colors.add_argument("--hue", default=None)
+    p_colors.add_argument("--dark", action="store_true")
+
+    p_prims = cat_subs.add_parser("primitives", help="Inspect Open Props physical scales")
+    p_prims.add_argument(
+        "--group",
+        choices=("all", "space", "radius", "shadow", "border_size", "ratio", "font_size", "font_lineheight", "font_letterspacing", "layer", "ease"),
+        default="all",
+    )
+    p_prims.add_argument("--dark", action="store_true")
+    p_prims.add_argument("--format", choices=("json", "css"), default="json")
+
+    p_shapes = cat_subs.add_parser("shapes", help="List curated offline SVG shapes or emit a themed SVG preview")
+    p_shapes.add_argument("--category", default=None)
+    p_shapes.add_argument("--preview", default=None, help="Curated shape ID to emit as raw SVG")
+    p_shapes.add_argument("--primary", default=None)
+    p_shapes.add_argument("--secondary", default=None)
+
+    cat_subs.add_parser("arrows", help="List offline vector arrow renderers, heads, tails, and DOM xarrow paths")
+
+    p_ann = cat_subs.add_parser("annotations", help="List offline editorial freehand & rough sketch annotation presets")
+    p_ann.add_argument("--engine", choices=("all", "freehand", "rough"), default="all")
+
+    p_search = cat_subs.add_parser("search", help="Unified bilingual search across icons, shapes, arrows, themes, and fonts")
+    p_search.add_argument("query")
+    p_search.add_argument("--kind", default=None)
+    p_search.add_argument("--limit", type=int, default=12)
+
+    p_desc = cat_subs.add_parser("describe", help="Inspect detailed metadata and copy-paste usage for any asset ID")
+    p_desc.add_argument("resource_id")
+
+    p_comp = cat_subs.add_parser("components", help="List curated UI/Prose/Display components or inspect HTML template + CSS")
+    p_comp.add_argument("--category", choices=("container", "typography", "display", "editorial"), default=None)
+    p_comp.add_argument("--source", default=None, help="Component ID to dump template, slots, and required CSS layer snippet")
+
+
 def run():
-    parser = argparse.ArgumentParser(prog="python -m iconcraft")
-    subs = parser.add_subparsers(dest="action", required=True)
-    subs.add_parser("doctor")
-
-    templates = subs.add_parser("templates")
-    template_commands = templates.add_subparsers(dest="template_action", required=True)
-    template_commands.add_parser("list")
-    template_show = template_commands.add_parser("show")
-    template_show.add_argument("name")
-
+    from . import assets
+    from .fonts import get_vault
+    from .tokens.primitives import (
+        categorical_palette,
+        emit_primitives_css,
+        get_open_color,
+        get_open_props,
+        get_radix_scale,
+        list_color_scales,
+    )
+    from .tokens.serialize import css, pptx_theme
     from .tokens.system import RECIPES, derive_theme, get_theme
 
-    palette = subs.add_parser("palette")
-    source = palette.add_mutually_exclusive_group(required=True)
-    source.add_argument("--theme", choices=RECIPES)
-    source.add_argument("--brand")
-    palette.add_argument("--mood", choices=RECIPES)
-    palette.add_argument("--format", choices=("json", "css", "pptx-theme"), default="json")
+    vault = get_vault()
+    recipes = tuple(RECIPES.keys())
+    font_modes = tuple(vault.modes.keys())
 
-    for name in ("search", "preview"):
-        p = subs.add_parser(name)
-        p.add_argument("query")
-        p.add_argument("--domain", default="")
-        p.add_argument("--family", default="outline")
-        p.add_argument("--weight", choices=("all", "outline", "duotone", "filled", "thin"), default=None)
-        p.add_argument("--top", type=int, default=6)
-        if name == "preview":
-            p.add_argument("--out", type=Path, required=True)
-    for name in ("plan", "render"):
-        p = subs.add_parser(name)
-        p.add_argument("brief", type=Path)
-        if name == "render":
-            p.add_argument("--out", type=Path, required=True)
-            p.add_argument("--rich", action="store_true")
-    subs.add_parser("verify").add_argument("folder", type=Path)
-    p = subs.add_parser("compare")
-    p.add_argument("brief", type=Path)
-    p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--medium", choices=PROFILES, required=True)
-    p.add_argument("--png", action="store_true")
-    subs.add_parser("score").add_argument("folder", type=Path)
+    parser = argparse.ArgumentParser(prog="python -m iconcraft")
+    subs = parser.add_subparsers(dest="action", required=True)
+    subs.add_parser("doctor", help="Verify offline SHA-256 locks, icons, fonts, and optional renderers")
+    _register_catalog(subs, recipes, font_modes)
 
-    from . import art
-    art.register(subs)
+    p_bundle = subs.add_parser("bundle", help="Emit tree-shaken CSS, fonts, components, shapes, and vendor tags")
+    p_bundle.add_argument("--theme", choices=recipes, default="apple-minimal")
+    p_bundle.add_argument("--font-mode", choices=font_modes, default=None)
+    p_bundle.add_argument("--icons", nargs="*", default=())
+    p_bundle.add_argument("--shapes", nargs="*", default=())
+    p_bundle.add_argument("--components", nargs="*", default=())
+    p_bundle.add_argument("--xarrows", action="store_true")
+    p_bundle.add_argument("--rough", action="store_true")
+    p_bundle.add_argument("--prose", action="store_true")
+    p_bundle.add_argument("--display", action="store_true")
+    p_bundle.add_argument("--primitives", action="store_true")
+    p_bundle.add_argument("--inline-vendor", action="store_true")
+    p_bundle.add_argument("--format", choices=("json", "head-html"), default="json")
 
-    imp = subs.add_parser("import-svg")
+    p_lint = subs.add_parser("lint", help="Lint HTML/SVG outputs against IconCraft IC001-IC012 design system rules")
+    p_lint.add_argument("target", type=Path, help="HTML/SVG file or directory to inspect")
+    p_lint.add_argument("--strict", action="store_true", help="Treat warnings as failures")
+    p_lint.add_argument("--browser", action="store_true", help="Also run offline Chromium overflow/network/JS audit")
+    p_lint.add_argument("--format", choices=("json", "text"), default="text")
+
+    imp = subs.add_parser("import-svg", help="Validate and import a local SVG into ~/.iconcraft/custom")
     imp.add_argument("source", type=Path)
     imp.add_argument("--name", required=True)
 
-    from . import studio
-    studio.register(subs)
-
-    from . import assets
     assets.register(subs)
 
-    diag = subs.add_parser("diagram")
+    diag = subs.add_parser("diagram", help="Render architectural diagrams or Mermaid sources offline")
     diag.add_argument("spec", type=Path)
     diag.add_argument("--out", type=Path, required=True)
     diag.add_argument("--png", action="store_true")
@@ -82,8 +140,187 @@ def run():
 
     args = parser.parse_args()
 
+    if args.action == "doctor":
+        cat = Catalog()
+        from .registry import get_registry
+        registry = get_registry()
+        reg_check = registry.verify_all()
+        if not reg_check["ok"]:
+            raise RuntimeError("DesignRegistry verification failed: " + "; ".join(reg_check["errors"]))
+        scales_info = list_color_scales()
+        op = get_open_props()
+        from .html_engine.browser import detect_browser
+
+        summary = reg_check["summary"]
+        return {
+            "version": VERSION,
+            "revision": cat.revision,
+            "icons": len(cat.assets),
+            "packs": cat.packs,
+            "design_system": {
+                "lock_verified": True,
+                "locked_files": reg_check["locked_files"],
+                "themes": summary["themes"],
+                "fonts": summary["fonts"],
+                "font_modes": summary["font_modes"],
+                "radix_scales": len(scales_info["radix_scales"]),
+                "open_color_hues": len(scales_info["open_color_hues"]),
+                "open_props_groups": len([k for k in op if k != "_meta"]),
+                "shapes": summary["shapes"],
+                "components": summary["components"],
+                "css_layers": summary["css_layers"],
+                "lint_rules": summary["lint_rules"],
+                "arrows": summary["arrows"],
+                "xarrow_paths": summary["xarrow_paths"],
+                "annotations": summary["annotations"],
+                "vendor_bundles": summary["vendor_bundles"],
+                "vendor_verified": reg_check["ok"],
+            },
+            "system_fonts_detected": vault.detect_system_fonts(),
+            "user_fonts_detected": sorted(vault.scan_user_fonts().keys()),
+            "browser_renderer": detect_browser()[0],
+            "optional": {m: bool(importlib.util.find_spec(m)) for m in ("playwright", "PIL", "fitz", "pptx", "fpdf", "resvg_py")},
+        }
+
+    if args.action == "catalog":
+        kind = args.catalog_kind
+        if kind == "icons":
+            cat = Catalog()
+            return rank(cat, args.query, args.family, args.domain, args.top, weight=args.weight)
+        if kind == "fonts":
+            return {
+                "categories": vault.categories,
+                "fonts": vault.list_fonts(args.category),
+                "system_fonts_detected": vault.detect_system_fonts(),
+                "user_fonts": sorted(vault.scan_user_fonts().keys()),
+            }
+        if kind == "font-modes":
+            if args.mode:
+                return asdict(vault.resolve_mode(args.mode))
+            return {"modes": vault.list_modes()}
+        if kind == "themes":
+            if args.theme and args.mood:
+                parser.error("--mood requires --brand")
+            if not args.theme and not args.brand:
+                if args.format != "json":
+                    parser.error("--format css/pptx-theme requires --theme or --brand")
+                return {
+                    "themes": [
+                        {
+                            "name": name,
+                            "font_mode": get_theme(name).font_mode,
+                            "brand_primary": get_theme(name).brand_primary,
+                            "canvas_bg": get_theme(name).canvas_bg,
+                            "accent_highlight": get_theme(name).accent_highlight,
+                        }
+                        for name in RECIPES
+                    ]
+                }
+            theme = (
+                get_theme(args.theme, font_mode=args.font_mode)
+                if args.theme
+                else derive_theme(args.brand, args.mood or "apple-minimal", font_mode=args.font_mode)
+            )
+            return {"json": asdict, "css": css, "pptx-theme": pptx_theme}[args.format](theme)
+        if kind == "colors":
+            scales_info = list_color_scales()
+            if args.hue:
+                out = {"hue": args.hue, "dark": args.dark}
+                if args.system in ("all", "radix") and args.hue in scales_info["radix_scales"]:
+                    out["radix"] = get_radix_scale(args.hue, dark=args.dark)
+                if args.system in ("all", "open-color") and args.hue in scales_info["open_color_hues"]:
+                    out["open_color"] = get_open_color(args.hue)
+                if len(out) == 2:
+                    raise ValueError(f"Unknown hue {args.hue!r} for color system {args.system!r}")
+                return out
+            out = {}
+            if args.system in ("all", "radix"):
+                out["radix"] = {
+                    "scales": scales_info["radix_scales"],
+                    "step_roles": scales_info["radix_step_roles"],
+                }
+            if args.system in ("all", "open-color"):
+                out["open_color"] = {
+                    "hues": scales_info["open_color_hues"],
+                    "categorical_6": list(categorical_palette(6, dark=args.dark)),
+                    "categorical_8": list(categorical_palette(8, dark=args.dark)),
+                }
+            return out
+        if kind == "primitives":
+            if args.format == "css":
+                return emit_primitives_css(dark=args.dark)
+            op = get_open_props()
+            if args.group == "all":
+                return op
+            if args.group == "shadow":
+                return op["shadow_dark"] if args.dark else op["shadow"]
+            return op[args.group]
+        from .registry import get_registry
+        registry = get_registry()
+        if kind == "shapes":
+            if args.preview:
+                from .primitives import load_shape
+                return load_shape(
+                    args.preview,
+                    primary=args.primary,
+                    secondary=args.secondary,
+                    verify=True,
+                )
+            return registry.list_resources("shapes", category=args.category)
+        if kind == "arrows":
+            return registry.list_resources("arrows")
+        if kind == "annotations":
+            eng = None if args.engine == "all" else args.engine
+            return registry.list_resources("annotations", category=eng)
+        if kind == "search":
+            return registry.search(args.query, kind=args.kind, limit=args.limit)
+        if kind == "describe":
+            return registry.describe(args.resource_id)
+        if kind == "components":
+            if args.source:
+                meta = dict(registry.describe(f"component:{args.source}"))
+                from .components import load_component_css
+                meta["css"] = load_component_css(meta.get("css_layers", ("ui-base",)), verify=True)
+                return meta
+            return registry.list_resources("components", category=args.category)
+
+    if args.action == "bundle":
+        from .registry import get_registry
+        registry = get_registry()
+        b = registry.resolve_bundle(
+            theme=args.theme,
+            font_mode=args.font_mode,
+            icons=args.icons,
+            shapes=args.shapes,
+            components=args.components,
+            include_xarrows=args.xarrows,
+            include_rough=args.rough,
+            include_prose=args.prose,
+            include_display=args.display,
+            include_primitives_css=args.primitives,
+            inline_vendor=args.inline_vendor,
+        )
+        if args.format == "head-html":
+            return b.render_head()
+        out = b.to_dict()
+        out["head_html"] = b.render_head()
+        out["shapes_svg"] = b.shapes
+        out["icons_svg"] = b.icons
+        return out
+
+    if args.action == "lint":
+        from .lint import lint_path
+        rep = lint_path(args.target, strict=args.strict, browser=args.browser)
+        if args.format == "json":
+            out = rep.to_dict()
+            out["status"] = "OK" if rep.ok else "REVIEW"
+            return out
+        print(rep.format_text())
+        sys.exit(0 if rep.ok else 3)
+
     if args.action == "diagram":
         from .diagrams import export_diagram, export_mermaid, normalize_diagram_spec
+
         if args.mermaid or args.spec.suffix.lower() in (".mmd", ".mermaid"):
             return export_mermaid(
                 args.spec.read_text(encoding="utf8"),
@@ -103,72 +340,13 @@ def run():
         spec = normalize_diagram_spec(raw_spec)
         return export_diagram(spec, args.out, png=args.png, pptx=args.pptx)
 
-    if args.action == "templates":
-        folder = Path(__file__).resolve().parents[1] / "templates" / "goldens"
-        available = sorted(folder.glob("*.html"))
-        if args.template_action == "list":
-            return {"templates": [p.name for p in available]}
-        matches = [p for p in available if args.name in (p.name, p.stem)]
-        if len(matches) != 1:
-            raise ValueError(f"Unknown template name: {args.name}")
-        return matches[0].read_text(encoding="utf8")
-
     if args.action in ("asset", "kit"):
         return assets.export(args)
 
-    if args.action == "palette":
-        from .tokens.serialize import css, pptx_theme
-        if args.theme and args.mood:
-            parser.error("--mood requires --brand")
-        theme = get_theme(args.theme) if args.theme else derive_theme(args.brand, args.mood or "apple-minimal")
-        return {"json": asdict, "css": css, "pptx-theme": pptx_theme}[args.format](theme)
-
-    if args.action in studio.ACTIONS:
-        return studio.export(args)
     if args.action == "import-svg":
-        from .catalog import import_svg
         return import_svg(args.source, args.name)
-    if args.action == "art":
-        return art.export(Catalog(), args)
-    if args.action == "inspect":
-        return art.inspect_image(args.path, args.crop)
-    if args.action == "panel":
-        return art.panel(args.folders)
 
-    cat = Catalog()
-    if args.action == "doctor":
-        from .html_engine.browser import detect_browser
-        return dict(
-            version=VERSION,
-            revision=cat.revision,
-            icons=len(cat.assets),
-            packs=cat.packs,
-            browser_renderer=detect_browser()[0],
-            optional={m: bool(importlib.util.find_spec(m)) for m in ("playwright", "PIL", "fitz", "pptx", "fpdf", "resvg_py")},
-        )
-    if args.action in ("search", "preview"):
-        result = rank(cat, args.query, args.family, args.domain, args.top, weight=args.weight)
-        if args.action == "preview":
-            cards = [(cat.assets[r["id"]], r["label"]) for r in result["candidates"]]
-            if not cards:
-                raise Problem("REVIEW", result["reason"])
-            image = sheet(args.query, cards, "#164D82")
-            if args.out.suffix not in (".png", ".svg"):
-                raise Problem("INVALID_OUTPUT", "choose .png or .svg")
-            data = raster(image, 1440) if args.out.suffix == ".png" else image.encode()
-            with args.out.open("xb") as f:
-                f.write(data)
-        return result
-    if args.action == "score":
-        return score(args.folder)
-    if args.action == "compare":
-        return compare(cat, json.loads(args.brief.read_bytes()), args.medium, args.out, args.png)
-    if args.action == "verify":
-        return verify(cat, args.folder)
-    brief = json.loads(args.brief.read_bytes())
-    if args.action == "plan":
-        return plan(cat, brief)
-    return render(cat, brief, args.out, args.rich)
+    raise Problem("INVALID_ACTION", str(args.action))
 
 
 if __name__ == "__main__":
@@ -184,4 +362,4 @@ if __name__ == "__main__":
         print(result)
         sys.exit(0)
     print(dump(result), end="")
-    sys.exit(3 if result.get("status") in ("REVIEW", "EXCLUDED") and sys.argv[1] != "inspect" else 0)
+    sys.exit(3 if isinstance(result, dict) and result.get("status") in ("REVIEW", "EXCLUDED") else 0)

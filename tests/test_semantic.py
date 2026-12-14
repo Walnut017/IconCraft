@@ -1,9 +1,5 @@
-import base64
-import hashlib
 import io
-import json
 from pathlib import Path
-import tarfile
 import tempfile
 import unittest
 from importlib.util import find_spec
@@ -11,7 +7,6 @@ from importlib.util import find_spec
 from iconcraft.catalog import Catalog, Problem, import_svg
 from iconcraft.search import rank
 from iconcraft.semantic.tokenizer import tokenize
-from tools.build_pack import extract
 
 
 class Semantic(unittest.TestCase):
@@ -60,21 +55,6 @@ class Semantic(unittest.TestCase):
             p.write_text('<svg><script/></svg>')
             with self.assertRaises(Problem):
                 import_svg(p,"bad",root)
-
-    def test_archive(self):
-        with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/"demo.tgz"
-            with tarfile.open(p,"w:gz") as t:
-                for name,raw in {"LICENSE":b"MIT","package.json":b'{"name":"demo","version":"1","license":"MIT"}',
-                                 "demo.svg":b'<svg viewBox="0 0 24 24"><circle r="3"/></svg>'}.items():
-                    f=tarfile.TarInfo("package/"+name)
-                    f.size=len(raw)
-                    t.addfile(f,io.BytesIO(raw))
-            sri=base64.b64encode(hashlib.sha512(p.read_bytes()).digest())
-            args=("package/",".svg",["demo"],1)
-            self.assertIn("demo",extract(p,"demo","1",sri,*args)["files"])
-            with self.assertRaises(ValueError):
-                extract(p,"demo","1","AAAA",*args)
 
     @unittest.skipUnless(find_spec("resvg_py"),"optional")
     def test_render_all(self):
