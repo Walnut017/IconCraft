@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "title": "内容种草全链路营销转化漏斗",
+  "subtitle": "Q3 社媒爆款矩阵从百万曝光触达到高客单复购会员的五层漏斗追踪",
+  "style": "xiaohongshu-pop",
+  "palette": "auto",
+  "diagram_type": "funnel",
+  "diagram_style": "xyflow-modern",
+  "direction": "TB",
+  "nodes": [
+    {"id": "fn1", "label": "多平台内容曝光", "sublabel": "图文卡片 + 短视频首图矩阵分发", "icon": "lucide/megaphone", "metric": "1,280,000 次"},
+    {"id": "fn2", "label": "高意向点击进店", "sublabel": "防泥化亮色封面显著抬升首屏点击率", "icon": "lucide/mouse-pointer-click", "metric": "184,000 人 · 14.4%"},
+    {"id": "fn3", "label": "互动收藏与加购", "sublabel": "干货清单沉淀带动长尾复访回流", "icon": "lucide/bookmark", "metric": "46,200 人 · 25.1%"},
+    {"id": "fn4", "label": "首单转化成交", "sublabel": "组合权益包驱动快速决策下单", "icon": "lucide/shopping-bag", "metric": "12,900 单 · 27.9%"},
+    {"id": "fn5", "label": "高客单复购会员", "sublabel": "私域社群运营与季度焕新持续复利", "icon": "lucide/crown", "metric": "5,420 人 · 42.0%"}
+  ],
+  "edges": [
+    {"from": "fn1", "to": "fn2", "kind": "primary"},
+    {"from": "fn2", "to": "fn3", "kind": "primary"},
+    {"from": "fn3", "to": "fn4", "kind": "primary"},
+    {"from": "fn4", "to": "fn5", "kind": "primary"}
+  ]
+}

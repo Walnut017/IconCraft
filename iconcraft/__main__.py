@@ -69,7 +69,39 @@ def run():
     from . import assets
     assets.register(subs)
 
+    diag = subs.add_parser("diagram")
+    diag.add_argument("spec", type=Path)
+    diag.add_argument("--out", type=Path, required=True)
+    diag.add_argument("--png", action="store_true")
+    diag.add_argument("--pptx", action="store_true")
+    diag.add_argument("--brand", help="Optional custom brand hex color, e.g. #0EA5E9")
+    diag.add_argument("--diagram-style", choices=("xyflow-modern", "d2-executive", "excalidraw-sketch"))
+    diag.add_argument("--mermaid", action="store_true", help="Treat input file as Mermaid syntax (.mmd auto-detected)")
+    diag.add_argument("--style", default="linear-dark", help="Theme style when rendering Mermaid input")
+    diag.add_argument("--title", default="Mermaid 架构与流程图", help="Title when rendering Mermaid input")
+
     args = parser.parse_args()
+
+    if args.action == "diagram":
+        from .diagrams import export_diagram, export_mermaid, normalize_diagram_spec
+        if args.mermaid or args.spec.suffix.lower() in (".mmd", ".mermaid"):
+            return export_mermaid(
+                args.spec.read_text(encoding="utf8"),
+                args.out,
+                title=args.title,
+                style=args.style,
+                diagram_style=args.diagram_style or "xyflow-modern",
+                brand=args.brand,
+                png=args.png,
+                pptx=args.pptx,
+            )
+        raw_spec = json.loads(args.spec.read_bytes())
+        if args.brand:
+            raw_spec["brand"] = args.brand
+        if args.diagram_style:
+            raw_spec["diagram_style"] = args.diagram_style
+        spec = normalize_diagram_spec(raw_spec)
+        return export_diagram(spec, args.out, png=args.png, pptx=args.pptx)
 
     if args.action == "templates":
         folder = Path(__file__).resolve().parents[1] / "templates" / "goldens"

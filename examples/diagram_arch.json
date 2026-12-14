@@ -1,0 +1,74 @@
+{
+  "schema_version": 2,
+  "title": "AI 智能体多工具协同架构",
+  "subtitle": "ELK.js 分层布局 × xyflow 双层卡片与端口连线 · 零外网离线渲染",
+  "style": "linear-dark",
+  "palette": "auto",
+  "diagram_type": "layered-arch",
+  "diagram_style": "xyflow-modern",
+  "direction": "LR",
+  "clusters": [
+    {
+      "id": "c1",
+      "label": "意图解析与编排层",
+      "nodes": ["n1", "n2"]
+    },
+    {
+      "id": "c2",
+      "label": "21,521 图标铸造与混合渲染层",
+      "nodes": ["n3", "n4", "n5"]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n1",
+      "tag": "INPUT TRIGGER",
+      "label": "自然语言设计需求",
+      "sublabel": "PPT / 海报 / 公众号 / 流程图",
+      "icon": "lucide/sparkles",
+      "role": "start"
+    },
+    {
+      "id": "n2",
+      "tag": "CORE ROUTER",
+      "label": "审美与路由决策内核",
+      "sublabel": "60-30-10 Token · OKLCH 防泥化",
+      "icon": "lucide/compass",
+      "role": "primary",
+      "metric": "8 主题 · 21K 图标"
+    },
+    {
+      "id": "n3",
+      "tag": "FOUNDRY",
+      "label": "原子图标与图表铸造",
+      "sublabel": "Lucide / Phosphor / IconPark",
+      "icon": "iconpark/blockchain",
+      "role": "normal"
+    },
+    {
+      "id": "n4",
+      "tag": "HYBRID RENDERER",
+      "label": "HTML/CSS + ELK 渲染引擎",
+      "sublabel": "2x/3x Retina PNG & 矢量 PDF",
+      "icon": "lucide/cpu",
+      "role": "normal"
+    },
+    {
+      "id": "n5",
+      "tag": "QUALITY GATE",
+      "label": "盲态视觉遥测审计",
+      "sublabel": "对比度 / 留白率 / 彩度检测",
+      "icon": "lucide/shield-check",
+      "role": "decision",
+      "metric": "Contrast ≥ 4.5:1"
+    }
+  ],
+  "edges": [
+    {"from": "n1", "to": "n2", "label": "语义解析", "kind": "primary"},
+    {"from": "n2", "to": "n3", "label": "拉取原子图标", "kind": "normal"},
+    {"from": "n2", "to": "n4", "label": "下发布局 Token", "kind": "normal"},
+    {"from": "n3", "to": "n4", "kind": "primary"},
+    {"from": "n4", "to": "n5", "label": "自动体检", "kind": "primary"},
+    {"from": "n5", "to": "n2", "label": "未达标则自修闭环", "kind": "feedback"}
+  ]
+}

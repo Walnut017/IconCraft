@@ -1,0 +1,16 @@
+sequenceDiagram
+    autonumber
+    participant User as 业务方 / Agent
+    participant Router as IconCraft OS 内核
+    participant ELK as 离线 ELK / ECharts
+    participant Browser as 离线无头渲染桥
+
+    User->>Router: 提交结构化规格或 Mermaid 语法
+    activate Router
+    Router->>Router: OKLCH 防泥化配色 + 21,521 图标检索
+    Router->>ELK: 离线拓扑计算与矢量构建
+    ELK-->>Router: 零重叠坐标与路径
+    Router->>Browser: 加载本地 file:// HTML (拦截一切外网)
+    Browser-->>Router: 2x Retina PNG + 真矢量 PDF
+    Router->>User: 返回成品包与盲态审计报告
+    deactivate Router

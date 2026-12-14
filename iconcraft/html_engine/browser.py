@@ -176,12 +176,24 @@ def _render_cli(path: Path, executable: str, png_path, pdf_path, width: int, hei
     }
 
 
-def _render_with_playwright_browser(browser, kind: str, path: Path, png_path, pdf_path, width: int, height: int | None, scale: int, inspect_dom: bool = False) -> dict:
+def _render_with_playwright_browser(
+    browser,
+    kind: str,
+    path: Path,
+    png_path,
+    pdf_path,
+    width: int,
+    height: int | None,
+    scale: int,
+    inspect_dom: bool = False,
+    allow_local_scripts: bool = False,
+    wait_selector: str | None = None,
+) -> dict:
     page = browser.new_page(
         viewport={"width": width, "height": height or 1},
         device_scale_factor=scale,
         offline=True,
-        java_script_enabled=False,
+        java_script_enabled=allow_local_scripts,
     )
     blocked: list[str] = []
 
@@ -196,6 +208,8 @@ def _render_with_playwright_browser(browser, kind: str, path: Path, png_path, pd
     page.route("**/*", route_request)
     try:
         page.goto(path.as_uri(), wait_until="load")
+        if allow_local_scripts and wait_selector:
+            page.wait_for_selector(wait_selector, timeout=15000)
         page.evaluate("document.fonts.ready")
         dimensions = page.evaluate(
             "({width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight})"
@@ -272,7 +286,19 @@ class BrowserRenderer:
             self._cm = None
             self._browser = None
 
-    def render(self, html_path, png_path=None, pdf_path=None, width: int = 1200, height: int | None = None, scale: int = 2, svg_fallback=None, inspect_dom: bool = False) -> dict:
+    def render(
+        self,
+        html_path,
+        png_path=None,
+        pdf_path=None,
+        width: int = 1200,
+        height: int | None = None,
+        scale: int = 2,
+        svg_fallback=None,
+        inspect_dom: bool = False,
+        allow_local_scripts: bool = False,
+        wait_selector: str | None = None,
+    ) -> dict:
         path = Path(html_path).resolve()
         if not path.is_file() or path.suffix.lower() not in (".html", ".htm"):
             raise ValueError("Expected an existing local HTML file")
@@ -282,7 +308,17 @@ class BrowserRenderer:
             return _handle_svg_fallback(path, png_path, pdf_path, svg_fallback)
         if self._browser is not None:
             return _render_with_playwright_browser(
-                self._browser, self.kind, path, png_path, pdf_path, width, height, scale, inspect_dom=inspect_dom
+                self._browser,
+                self.kind,
+                path,
+                png_path,
+                pdf_path,
+                width,
+                height,
+                scale,
+                inspect_dom=inspect_dom,
+                allow_local_scripts=allow_local_scripts,
+                wait_selector=wait_selector,
             )
         return _render_cli(path, self.executable, png_path, pdf_path, width, height, scale)
 
@@ -299,7 +335,18 @@ def _handle_svg_fallback(path: Path, png_path, pdf_path, svg_fallback) -> dict:
     return {"renderer": "svg-fallback", "output": str(target)}
 
 
-def render(html_path, png_path=None, pdf_path=None, width: int = 1200, height: int | None = None, scale: int = 2, svg_fallback=None, inspect_dom: bool = False) -> dict:
+def render(
+    html_path,
+    png_path=None,
+    pdf_path=None,
+    width: int = 1200,
+    height: int | None = None,
+    scale: int = 2,
+    svg_fallback=None,
+    inspect_dom: bool = False,
+    allow_local_scripts: bool = False,
+    wait_selector: str | None = None,
+) -> dict:
     """Render a local self-contained HTML file strictly offline into 2x/3x PNG and/or vector PDF."""
     with BrowserRenderer() as renderer:
         return renderer.render(
@@ -311,4 +358,6 @@ def render(html_path, png_path=None, pdf_path=None, width: int = 1200, height: i
             scale=scale,
             svg_fallback=svg_fallback,
             inspect_dom=inspect_dom,
+            allow_local_scripts=allow_local_scripts,
+            wait_selector=wait_selector,
         )

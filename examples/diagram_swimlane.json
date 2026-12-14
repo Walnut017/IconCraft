@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "title": "企业级采购与预算跨部门审批流程",
+  "subtitle": "D2 权威架构风 · 覆盖立项申报、合规法审、财务复核与执行归档的三泳道闭环",
+  "style": "consulting-pro",
+  "palette": "auto",
+  "diagram_type": "swimlane",
+  "diagram_style": "d2-executive",
+  "direction": "LR",
+  "clusters": [
+    {"id": "lane_biz", "label": "业务需求部门", "sublabel": "发起与签收", "nodes": ["b1", "b2"]},
+    {"id": "lane_legal", "label": "法务合规中心", "sublabel": "条款与风控", "nodes": ["l1"]},
+    {"id": "lane_fin", "label": "财务预算委员会", "sublabel": "额度与放款", "nodes": ["f1", "f2"]}
+  ],
+  "nodes": [
+    {"id": "b1", "tag": "STEP 01", "label": "提交采购立项申请", "sublabel": "明确 ROI 测算与交付清单", "icon": "tabler-outline/file-text", "role": "start"},
+    {"id": "l1", "tag": "LEGAL GATE", "label": "合同条款合规审查", "sublabel": "知识产权与违约边界核验", "icon": "lucide/scale", "role": "decision"},
+    {"id": "f1", "tag": "BUDGET CORE", "label": "预算额度与现金流评估", "sublabel": "匹配年度科目并校验排期", "icon": "lucide/calculator", "role": "primary", "metric": "SLA ≤ 24h"},
+    {"id": "f2", "tag": "APPROVAL", "label": "财务批复并生成订单", "sublabel": "锁定采购单号与付款节点", "icon": "lucide/circle-check", "role": "normal"},
+    {"id": "b2", "tag": "DELIVERY", "label": "签收验收并复盘归档", "sublabel": "触发供应商评分与闭环入库", "icon": "lucide/package", "role": "end"}
+  ],
+  "edges": [
+    {"from": "b1", "to": "l1", "label": "金额 ≥ 10万", "kind": "primary"},
+    {"from": "b1", "to": "f1", "label": "标准续费免法审", "kind": "dashed"},
+    {"from": "l1", "to": "f1", "label": "合规通过", "kind": "primary"},
+    {"from": "l1", "to": "b1", "label": "条款退回修订", "kind": "feedback"},
+    {"from": "f1", "to": "f2", "label": "预算核准", "kind": "primary"},
+    {"from": "f2", "to": "b2", "label": "下发执行", "kind": "primary"}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "elk.bundled.js.gz": {
+    "package": "elkjs",
+    "version": "0.12.2",
+    "license": "EPL-2.0 OR GPL-3.0-or-later",
+    "raw_bytes": 1649276,
+    "gz_bytes": 478416,
+    "sha256": "598568691c2e5b62e2ae324a6286b0c6ae92ab0ca3b77710d2cbc4db38313783",
+    "notice": "EPL-2.0 OR GPL-3.0-or-later"
+  },
+  "rough.js.gz": {
+    "package": "roughjs",
+    "version": "4.6.6",
+    "license": "MIT",
+    "raw_bytes": 27762,
+    "gz_bytes": 8911,
+    "sha256": "829c044f45f424cf3d0c03c429da4294fe46bc34fa638ff51c08eb7fcf31b60e",
+    "notice": "MIT License\n\nCopyright (c) 2019 Preet Shihn\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+  },
+  "mermaid.min.js.gz": {
+    "package": "mermaid",
+    "version": "12.4.1",
+    "license": "MIT",
+    "raw_bytes": 5757583,
+    "gz_bytes": 1657417,
+    "sha256": "e6ebb6eb35be653da315d1557189fc423ad48489286b48cd885872d3af7e590b",
+    "notice": "The MIT License (MIT)\n\nCopyright (c) 2014 - 2022 Knut Sveidqvist\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+  }
+}

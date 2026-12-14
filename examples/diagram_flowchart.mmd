@@ -1,0 +1,11 @@
+flowchart LR
+    subgraph 需求侧
+        U((产品经理 / AI)) -->|自然语言| P[提示词拆解]
+    end
+    subgraph IconCraft 2.0 渲染域
+        P ==> T[[ThemeTokens 配色引擎]]
+        T --> I[21K 离线图标库]
+        T --> L{风格路由选择}
+        L -.->|概念白板| E([Excalidraw 手绘风])
+        L -->|工作流| X([xyflow 现代风])
+    end

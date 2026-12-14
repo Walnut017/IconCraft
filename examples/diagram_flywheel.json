@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "title": "产品驱动增长飞轮（PLG Flywheel）",
+  "subtitle": "以 30 秒极速体验触发自然分享，形成持续降低获客成本的自增强闭环",
+  "style": "apple-minimal",
+  "palette": "auto",
+  "diagram_type": "flywheel",
+  "diagram_style": "xyflow-modern",
+  "direction": "LR",
+  "center_label": "用户净留存复利",
+  "nodes": [
+    {"id": "fw1", "tag": "01 · ACTIVATE", "label": "极速上手体验", "sublabel": "30 秒直出首份成品", "icon": "lucide/zap", "role": "primary", "metric": "TTV 30s"},
+    {"id": "fw2", "tag": "02 · RETAIN", "label": "工作流深度沉淀", "sublabel": "品牌色与模板自动复用", "icon": "lucide/layers", "role": "normal", "metric": "W4 68%"},
+    {"id": "fw3", "tag": "03 · EXPAND", "label": "团队协作与交付", "sublabel": "多端可编辑件一键分享", "icon": "lucide/share", "role": "normal", "metric": "K = 1.42"},
+    {"id": "fw4", "tag": "04 · ADVOCATE", "label": "口碑传播冷启动", "sublabel": "黄金样板带动自然裂变", "icon": "lucide/sparkles", "role": "normal", "metric": "CAC -46%"},
+    {"id": "fw5", "tag": "05 · COMPOUND", "label": "视觉审计反哺", "sublabel": "指标闭环持续进化引擎", "icon": "lucide/refresh-cw", "role": "normal"}
+  ],
+  "edges": [
+    {"from": "fw1", "to": "fw2", "label": "激活留存", "kind": "primary"},
+    {"from": "fw2", "to": "fw3", "label": "多人协同", "kind": "primary"},
+    {"from": "fw3", "to": "fw4", "label": "成果外溢", "kind": "primary"},
+    {"from": "fw4", "to": "fw5", "label": "需求回流", "kind": "primary"},
+    {"from": "fw5", "to": "fw1", "label": "体验跃迁", "kind": "primary"}
+  ]
+}
