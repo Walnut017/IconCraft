@@ -21,6 +21,7 @@ class RoutedEdge:
     label_w: float = 0.0
     label_h: float = 24.0
     waypoints: tuple[tuple[float, float], ...] = ()
+    mid_chevron: tuple[tuple[float, float], tuple[float, float]] | None = None
 
 
 def _segment_hits_box(p1: tuple[float, float], p2: tuple[float, float], box: NodeBox, margin: float = 8.0) -> bool:
@@ -165,6 +166,10 @@ def _route_elk_paths(layout: DiagramLayout) -> list[RoutedEdge]:
             arrow = _arrowhead(end, pts[-2])
             mid = r["label_pos"] or _polyline_midpoint(pts)
 
+        chev_pt = mid
+        tdx, tdy = end[0] - start[0], end[1] - start[1]
+        tlen = math.hypot(tdx, tdy) or 1.0
+        mid_chev = (chev_pt, (round(tdx / tlen, 3), round(tdy / tlen, 3))) if (kind == "primary" and not r["label"] and tlen > 64.0) else None
         lbl = r["label"]
         lbl_w = round(measure(lbl, 11.5) + 22.0, 1) if lbl else 0.0
         routed.append(
@@ -180,6 +185,7 @@ def _route_elk_paths(layout: DiagramLayout) -> list[RoutedEdge]:
                 label_pos=mid if lbl else None,
                 label_w=lbl_w,
                 waypoints=tuple(pts),
+                mid_chevron=mid_chev,
             )
         )
     return _resolve_pill_overlaps(routed, list(nodes.values()))
@@ -350,26 +356,30 @@ def _route_orthogonal(layout: DiagramLayout) -> list[RoutedEdge]:
 
 def _route_flywheel(layout: DiagramLayout) -> list[RoutedEdge]:
     nodes = layout.nodes
-    hub = layout.center_hub or {"cx": layout.width / 2.0, "cy": layout.height / 2.0}
+    hub = layout.center_hub or {"cx": layout.width / 2.0, "cy": layout.height / 2.0, "rx": 340.0, "ry": 258.0}
     cx, cy = hub["cx"], hub["cy"]
+    rx = float(hub.get("rx", 340.0))
+    ry = float(hub.get("ry", 258.0))
     routed: list[RoutedEdge] = []
 
     for e in layout.edges:
         u, v = nodes[e["from"]], nodes[e["to"]]
-        start = _box_boundary_point(u, v.cx, v.cy)
-        end = _box_boundary_point(v, u.cx, u.cy)
-        mx = (start[0] + end[0]) / 2.0
-        my = (start[1] + end[1]) / 2.0
-        vx, vy = mx - cx, my - cy
-        dist = math.hypot(vx, vy) or 1.0
-        bow = 52.0 if e.get("kind") != "feedback" else 74.0
-        ctrl = (round(mx + (vx / dist) * bow, 1), round(my + (vy / dist) * bow, 1))
-        path_d = f"M{start[0]:.1f} {start[1]:.1f} Q{ctrl[0]:.1f} {ctrl[1]:.1f} {end[0]:.1f} {end[1]:.1f}"
-        arrow = _arrowhead(end, ctrl)
-        mid = (
-            round(0.25 * start[0] + 0.5 * ctrl[0] + 0.25 * end[0], 1),
-            round(0.25 * start[1] + 0.5 * ctrl[1] + 0.25 * end[1], 1),
+        au = float(u.extra.get("angle", math.atan2(u.cy - cy, u.cx - cx)))
+        av = float(v.extra.get("angle", math.atan2(v.cy - cy, v.cx - cx)))
+        da = (av - au) % math.tau
+        if da > math.pi:
+            da -= math.tau
+        am = au + da * 0.5
+        mid_orbit = (cx + rx * 1.04 * math.cos(am), cy + ry * 1.04 * math.sin(am))
+        start = _box_boundary_point(u, mid_orbit[0], mid_orbit[1])
+        end = _box_boundary_point(v, mid_orbit[0], mid_orbit[1])
+        ctrl = (
+            round(2.0 * mid_orbit[0] - 0.5 * (start[0] + end[0]), 1),
+            round(2.0 * mid_orbit[1] - 0.5 * (start[1] + end[1]), 1),
         )
+        path_d = f"M{start[0]:.1f} {start[1]:.1f} Q{ctrl[0]:.1f} {ctrl[1]:.1f} {end[0]:.1f} {end[1]:.1f}"
+        arrow = _arrowhead(end, ctrl, size=9.0)
+        mid = (round(mid_orbit[0], 1), round(mid_orbit[1], 1))
         lbl = e.get("label", "").strip()
         routed.append(
             RoutedEdge(
@@ -422,9 +432,11 @@ def _route_funnel_or_timeline(layout: DiagramLayout) -> list[RoutedEdge]:
             start = (round(u.extra["center_x"], 1), round(u.bottom, 1))
             end = (round(v.extra["center_x"], 1), round(v.y, 1))
             path_d = f"M{start[0]:.1f} {start[1]:.1f} L{end[0]:.1f} {end[1]:.1f}"
-            arrow = _arrowhead(end, start, size=7.0)
+            arrow = _arrowhead(end, start, size=7.5)
             mid = (round((start[0] + end[0]) / 2.0, 1), round((start[1] + end[1]) / 2.0, 1))
             lbl = e.get("label", "").strip()
+            if not lbl and v.extra.get("step_rate"):
+                lbl = f"转化 {v.extra['step_rate']}"
             routed.append(
                 RoutedEdge(
                     src=u.id, dst=v.id, kind=e.get("kind", "primary"), label=lbl,
@@ -480,6 +492,8 @@ def _resolve_pill_overlaps(edges: list[RoutedEdge], boxes: list[NodeBox]) -> lis
 
 
 def route_edges(layout: DiagramLayout) -> list[RoutedEdge]:
+    if layout.diagram_type == "sequence":
+        return []
     if layout.elk_routes is not None:
         return _route_elk_paths(layout)
     dtype = layout.diagram_type

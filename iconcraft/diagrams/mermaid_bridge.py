@@ -1,8 +1,8 @@
 """Dual-track Mermaid bridge:
-1. Flowcharts/Graphs are parsed into DiagramSpec v2 (auto-enriched with Super Catalog icons)
-   and upgraded directly to xyflow-modern / d2-executive / excalidraw-sketch.
-2. Sequence, ER, Class, State, Gantt, Sankey, Mindmap, GitGraph use offline mermaid.min.js
-   themed cleanly from IconCraft ThemeTokens (eliminating ugly Mermaid default styling).
+1. Flowcharts/Graphs AND Sequence Diagrams are parsed into DiagramSpec v2 (auto-enriched with
+   Super Catalog icons) and upgraded directly to IconCraft's flagship HTML/CSS + SVG engines.
+2. Remaining diagram families (ER, Class, State, Gantt, Sankey, Mindmap, GitGraph) use offline
+   mermaid.min.js cleanly skinned from IconCraft ThemeTokens.
 """
 from html import escape
 import json
@@ -39,6 +39,20 @@ _ARROW_WITH_INLINE_LBL_RE = re.compile(
     r"(?:--\s+(?P<lbl1>.+?)\s+-->|==\s+(?P<lbl2>.+?)\s+==>|-\.\s+(?P<lbl3>.+?)\s+\.->)"
     r"\s+(?P<right>.+?)$"
 )
+_SEQ_PARTICIPANT_RE = re.compile(
+    r"^(?P<ptype>participant|actor)\s+(?P<pid>[A-Za-z0-9_.-]+)(?:\s+as\s+(?P<label>.+))?$",
+    re.I,
+)
+_SEQ_MSG_RE = re.compile(
+    r"^(?P<src>[A-Za-z0-9_.]+(?:-[A-Za-z0-9_.]+)*)\s*"
+    r"(?P<arrow><<->>|<<-->>|->>>|->>|-->>|->|-->|-\)|--\)|-x|--x)\s*"
+    r"(?P<act>[+-])?\s*"
+    r"(?P<dst>[A-Za-z0-9_.]+(?:-[A-Za-z0-9_.]+)*)\s*:\s*(?P<label>.*)$"
+)
+_SEQ_NOTE_RE = re.compile(
+    r"^Note\s+(?P<pos>left\s+of|right\s+of|over)\s+(?P<target>[^:]+)\s*:\s*(?P<text>.+)$",
+    re.I,
+)
 
 
 def is_mermaid_flowchart(text: str) -> bool:
@@ -50,8 +64,31 @@ def is_mermaid_flowchart(text: str) -> bool:
     return False
 
 
+def is_mermaid_sequence(text: str) -> bool:
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or s.startswith("%%"):
+            continue
+        return bool(re.match(r"^sequenceDiagram\b", s, re.I))
+    return False
+
+
+_SEMANTIC_ICON_HINTS: tuple[tuple[tuple[str, ...], str, str], ...] = (
+    (("浏览器", "browser", "渲染", "render", "web", "页面", "canvas", "预览"), "lucide/monitor", "RENDERER"),
+    (("内核", "router", "kernel", "编排", "路由", "中心", "gateway", "api", "orchestr"), "lucide/cpu", "CORE ENGINE"),
+    (("elk", "echarts", "图表", "拓扑", "计算", "layout", "solver", "算法"), "lucide/network", "COMPUTE"),
+    (("用户", "业务方", "client", "user", "agent", "产品经理", "发起", "caller"), "lucide/sparkles", "CALLER"),
+    (("db", "database", "图标库", "存储", "cache", "redis", "repo", "仓库"), "lucide/database", "STORAGE"),
+    (("审", "风控", "安全", "auth", "guard", "shield", "verify", "audit"), "lucide/shield-check", "SECURITY"),
+)
+
+
 def _pick_icon(cat: Catalog, label: str) -> str:
-    """Resolve an icon from the 21,521-icon Super Catalog when Mermaid nodes omit explicit icons."""
+    """Resolve a crisp icon from the 21,521-icon Super Catalog when Mermaid nodes omit explicit icons."""
+    low = label.lower()
+    for keywords, preferred_uid, _ in _SEMANTIC_ICON_HINTS:
+        if any(k in low for k in keywords) and preferred_uid in cat.assets:
+            return preferred_uid
     try:
         res = rank(cat, label, family="all", top=1)
         cands = res.get("candidates") or []
@@ -60,6 +97,20 @@ def _pick_icon(cat: Catalog, label: str) -> str:
     except Exception:
         pass
     return ""
+
+
+def _pick_actor_meta(cat: Catalog, pid: str, label: str, index: int) -> tuple[str, str, str]:
+    """Infer crisp icon, role, and monospace eyebrow tag for a sequence participant."""
+    combined = f"{pid} {label}".lower()
+    for keywords, preferred_uid, tag in _SEMANTIC_ICON_HINTS:
+        if any(k in combined for k in keywords):
+            ic = preferred_uid if preferred_uid in cat.assets else ("lucide/box" if "lucide/box" in cat.assets else "")
+            role = "start" if tag == "CALLER" else ("primary" if tag == "CORE ENGINE" else "normal")
+            return ic, role, tag
+    searched = _pick_icon(cat, label) or ("lucide/box" if "lucide/box" in cat.assets else "")
+    fallback_role = "start" if index == 0 else ("primary" if index == 1 else "normal")
+    fallback_tag = "CALLER" if index == 0 else ("CORE" if index == 1 else "SERVICE")
+    return searched, fallback_role, fallback_tag
 
 
 def _parse_node_token(tok: str) -> tuple[str, str | None, str]:
@@ -198,6 +249,172 @@ def mermaid_to_diagram_spec(
         "clusters": [c for c in clusters if c["nodes"]],
         "nodes": list(nodes.values()),
         "edges": edges,
+    }
+    if brand:
+        spec["brand"] = brand
+    return normalize_diagram_spec(spec)
+
+
+def mermaid_sequence_to_diagram_spec(
+    mermaid_text: str,
+    *,
+    title: str = "系统交互时序图",
+    subtitle: str = "IconCraft 原生双层 HTML/SVG 时序引擎",
+    style: str = "apple-minimal",
+    diagram_style: str = "xyflow-modern",
+    brand: str | None = None,
+    cat: Catalog | None = None,
+) -> dict:
+    """Parse Mermaid sequenceDiagram syntax into a native DiagramSpec v2 sequence dictionary."""
+    catalog = cat or Catalog()
+    participants: dict[str, dict] = {}
+    messages: list[dict] = []
+    fragments: list[dict] = []
+    frag_stack: list[dict] = []
+    autonumber = False
+    pending_activate: set[str] = set()
+
+    def ensure_actor(pid: str, label: str | None = None, *, is_human_actor: bool = False) -> None:
+        if pid not in participants:
+            disp = (label or pid).strip().strip('"').strip("'")
+            idx = len(participants)
+            icon, role, tag = _pick_actor_meta(catalog, pid, disp, idx)
+            if is_human_actor and "lucide/user" in catalog.assets:
+                icon = "lucide/user"
+                tag = "ACTOR"
+            participants[pid] = {
+                "id": pid,
+                "label": disp,
+                "sublabel": "",
+                "tag": tag,
+                "role": role,
+                "shape": "actor",
+                "icon": icon,
+            }
+        elif label:
+            disp = label.strip().strip('"').strip("'")
+            if participants[pid]["label"] == pid and disp != pid:
+                icon, role, tag = _pick_actor_meta(catalog, pid, disp, len(participants))
+                participants[pid]["label"] = disp
+                participants[pid]["icon"] = icon
+                participants[pid]["tag"] = tag
+                participants[pid]["role"] = role
+
+    for raw_line in mermaid_text.splitlines():
+        line = raw_line.strip().rstrip(";")
+        if not line or line.startswith("%%"):
+            continue
+        if re.match(r"^sequenceDiagram\b", line, re.I):
+            continue
+        if re.match(r"^autonumber\b", line, re.I):
+            autonumber = True
+            continue
+
+        m_part = _SEQ_PARTICIPANT_RE.match(line)
+        if m_part:
+            pid = m_part.group("pid").strip()
+            plabel = m_part.group("label")
+            ensure_actor(pid, plabel, is_human_actor=m_part.group("ptype").lower() == "actor")
+            continue
+
+        m_act = re.match(r"^(activate|deactivate)\s+([A-Za-z0-9_.-]+)\s*$", line, re.I)
+        if m_act:
+            verb = m_act.group(1).lower()
+            target = m_act.group(2)
+            ensure_actor(target)
+            if verb == "activate":
+                if messages and messages[-1]["to"] == target:
+                    messages[-1]["activate_to"] = True
+                elif messages and messages[-1]["from"] == target:
+                    messages[-1]["activate_from"] = True
+                else:
+                    pending_activate.add(target)
+            else:
+                if messages and messages[-1]["from"] == target:
+                    messages[-1]["deactivate_from"] = True
+                elif messages and messages[-1]["to"] == target:
+                    messages[-1]["deactivate_to"] = True
+            continue
+
+        m_frag = re.match(r"^(alt|opt|loop|par|rect|critical|break)\b\s*(.*)$", line, re.I)
+        if m_frag:
+            fkind = m_frag.group(1).upper()
+            flabel = m_frag.group(2).strip()
+            frag_stack.append({
+                "kind": fkind,
+                "label": flabel or fkind,
+                "start_step": len(messages) + 1,
+                "end_step": len(messages) + 1,
+            })
+            continue
+
+        m_else = re.match(r"^(?:else|and)\b\s*(.*)$", line, re.I)
+        if m_else and frag_stack:
+            frag_stack[-1]["else_step"] = len(messages) + 1
+            frag_stack[-1]["else_label"] = m_else.group(1).strip()
+            continue
+
+        if line.lower() == "end":
+            if frag_stack:
+                frag = frag_stack.pop()
+                frag["end_step"] = max(frag["start_step"], len(messages))
+                fragments.append(frag)
+            continue
+
+        m_note = _SEQ_NOTE_RE.match(line)
+        if m_note and messages:
+            messages[-1]["note"] = m_note.group("text").strip()
+            messages[-1]["note_target"] = m_note.group("target").split(",")[0].strip()
+            continue
+
+        m_msg = _SEQ_MSG_RE.match(line)
+        if m_msg:
+            src = m_msg.group("src").strip()
+            dst = m_msg.group("dst").strip()
+            arrow = m_msg.group("arrow")
+            act = m_msg.group("act") or ""
+            mlabel = m_msg.group("label").strip()
+            ensure_actor(src)
+            ensure_actor(dst)
+            if src == dst:
+                kind = "self"
+            elif "--" in arrow:
+                kind = "async"
+            else:
+                kind = "sync"
+            msg: dict = {
+                "from": src,
+                "to": dst,
+                "label": mlabel,
+                "kind": kind,
+                "step": len(messages) + 1,
+            }
+            if act == "+" or dst in pending_activate:
+                msg["activate_to"] = True
+                pending_activate.discard(dst)
+            if src in pending_activate:
+                msg["activate_from"] = True
+                pending_activate.discard(src)
+            if act == "-":
+                msg["deactivate_from"] = True
+            messages.append(msg)
+
+    if not participants or not messages:
+        raise ValueError("Mermaid sequenceDiagram contained no participants or messages")
+
+    spec = {
+        "schema_version": 2,
+        "title": title,
+        "subtitle": subtitle,
+        "style": style,
+        "diagram_type": "sequence",
+        "diagram_style": diagram_style,
+        "direction": "LR",
+        "autonumber": autonumber,
+        "nodes": list(participants.values()),
+        "edges": [],
+        "messages": messages,
+        "fragments": fragments,
     }
     if brand:
         spec["brand"] = brand

@@ -61,16 +61,19 @@ def main():
         (OUT / "05_excalidraw_sketch_flow.png").write_bytes((sub_5 / "diagram.png").read_bytes())
         print(f"[Gate B v2] 05_excalidraw_sketch_flow.png | {res_5['mermaid_track']} | render={res_5['render']}", flush=True)
 
-        # 06: Mermaid Sequence Diagram -> Full Mermaid.min.js skinned with ThemeTokens!
+        # 06: Native Flagship Sequence Diagram Engine (upgraded automatically from Mermaid sequenceDiagram!)
         sub_6 = OUT / "06_mermaid_sequence_themed"
         _clean_export(sub_6)
         res_6 = export_mermaid(
             (ROOT / "examples" / "diagram_sequence.mmd").read_text("utf8"),
             sub_6,
-            title="Mermaid 时序图 · ThemeTokens 深度换肤",
-            subtitle="离线 mermaid.min.js 注入 Linear-Dark 色彩系统与中英字体栈，告别默认丑配色",
-            style="linear-dark",
+            title="Mermaid 时序图 · 原生双层时序引擎直出",
+            subtitle="告别默认丑框：角色图标卡 × 激活期胶囊 × 自调用回环 × 零碰线步序",
+            style="apple-minimal",
+            diagram_style="xyflow-modern",
+            brand="#0EA5E9",
             png=True,
+            pptx=True,
             cat=CAT,
             renderer=br,
         )

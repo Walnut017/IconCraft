@@ -86,6 +86,27 @@ class DiagramEngineV2Tests(unittest.TestCase):
                 ],
                 "edges": [],
             }
+        elif dtype == "sequence":
+            spec = {
+                "schema_version": 2,
+                "title": "API 时序验证",
+                "subtitle": "同步/自调用/异步回包",
+                "style": "apple-minimal",
+                "diagram_type": "sequence",
+                "nodes": [
+                    {"id": "c", "label": "客户端", "tag": "CALLER", "icon": "lucide/sparkles", "role": "start"},
+                    {"id": "g", "label": "网关内核", "tag": "ENGINE", "icon": "lucide/cpu", "role": "primary"},
+                    {"id": "d", "label": "离线渲染", "tag": "WORKER", "icon": "lucide/monitor", "role": "normal"},
+                ],
+                "edges": [],
+                "messages": [
+                    {"from": "c", "to": "g", "label": "提交任务", "kind": "sync", "activate_to": True, "step": 1},
+                    {"from": "g", "to": "g", "label": "校验 Token", "kind": "self", "step": 2},
+                    {"from": "g", "to": "d", "label": "异步绘制", "kind": "sync", "step": 3},
+                    {"from": "d", "to": "g", "label": "返回字节流", "kind": "async", "step": 4},
+                    {"from": "g", "to": "c", "label": "交付结果", "kind": "sync", "deactivate_from": True, "step": 5},
+                ],
+            }
         else:
             spec = {
                 "schema_version": 2,
@@ -144,6 +165,8 @@ class DiagramEngineV2Tests(unittest.TestCase):
             routed = route_edges(layout)
             html, packs, needs_scripts = render_diagram_html(spec, layout, routed, cat=self.cat)
             self.assertIn(dstyle.upper(), html)
+            for cls in ("shape-capsule", "shape-gradient-hero", "shape-layered-stack", "shape-diamond-gate"):
+                self.assertIn(cls, html)
             if dstyle == "xyflow-modern":
                 self.assertIn('class="xy-handle"', html)
                 self.assertFalse(needs_scripts)
@@ -194,10 +217,24 @@ class DiagramEngineV2Tests(unittest.TestCase):
             with Image.open(out1 / "diagram.png") as im:
                 self.assertGreaterEqual(im.width, 2000)
 
-            # 2. Mermaid Sequence -> Offline themed mermaid.min.js PNG
+            # 2. Mermaid Sequence -> Native Flagship Sequence Engine PNG + PPTX
             out2 = Path(tmp) / "seq"
             seq_mmd = (ROOT / "examples" / "diagram_sequence.mmd").read_text("utf8")
-            res2 = export_mermaid(seq_mmd, out2, style="linear-dark", png=True, cat=self.cat)
-            self.assertEqual(res2["mermaid_track"], "themed-mermaid-runtime")
+            res2 = export_mermaid(seq_mmd, out2, style="apple-minimal", png=True, pptx=True, cat=self.cat)
+            self.assertEqual(res2["mermaid_track"], "upgraded-to-sequence-xyflow-modern")
             self.assertEqual(res2["render"]["blocked_requests"], [])
             self.assertTrue((out2 / "diagram.png").is_file())
+            self.assertTrue((out2 / "diagram.pptx").is_file())
+
+            # 3. Remaining Mermaid family (State) -> Offline themed mermaid.min.js runtime
+            out3 = Path(tmp) / "state"
+            res3 = export_mermaid(
+                "stateDiagram-v2\n    [*] --> Draft\n    Draft --> Review\n    Review --> Published\n",
+                out3,
+                style="consulting-pro",
+                png=True,
+                cat=self.cat,
+            )
+            self.assertEqual(res3["mermaid_track"], "themed-mermaid-runtime")
+            self.assertEqual(res3["render"]["blocked_requests"], [])
+            self.assertTrue((out3 / "diagram.png").is_file())

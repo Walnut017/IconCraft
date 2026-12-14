@@ -11,21 +11,37 @@ DIAGRAM_TYPES = (
     "funnel",
     "timeline",
     "hub-spoke",
+    "sequence",
 )
 DIAGRAM_STYLES = ("xyflow-modern", "d2-executive", "excalidraw-sketch")
 DIRECTIONS = ("LR", "TB")
 NODE_ROLES = ("start", "primary", "normal", "decision", "end")
-EDGE_KINDS = ("primary", "normal", "feedback", "dashed")
+NODE_SHAPES = (
+    "auto",
+    "capsule",
+    "gradient-hero",
+    "split-band",
+    "layered-stack",
+    "diamond-gate",
+    "editorial-note",
+    "metric-kpi",
+    "glass-tile",
+    "actor",
+)
+EDGE_KINDS = ("primary", "normal", "feedback", "dashed", "sync", "async", "self")
 
 _STYLES = set(OPTIONS["style"].split())
 _HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 _TOP_KEYS = {
     "schema_version", "title", "subtitle", "style", "palette", "brand",
-    "diagram_type", "diagram_style", "direction", "clusters", "nodes", "edges", "center_label",
+    "diagram_type", "diagram_style", "direction", "clusters", "nodes", "edges",
+    "center_label", "messages", "fragments", "autonumber",
 }
 _CLUSTER_KEYS = {"id", "label", "sublabel", "nodes"}
-_NODE_KEYS = {"id", "label", "sublabel", "icon", "role", "metric", "tag", "cluster", "date"}
+_NODE_KEYS = {"id", "label", "sublabel", "icon", "role", "shape", "metric", "tag", "cluster", "date"}
 _EDGE_KEYS = {"from", "to", "label", "kind"}
+_MSG_KEYS = {"from", "to", "label", "kind", "activate_from", "activate_to", "deactivate_from", "deactivate_to", "note", "note_target", "step"}
+_FRAG_KEYS = {"kind", "label", "start_step", "end_step", "else_step", "else_label"}
 
 
 def normalize_diagram_spec(spec: dict) -> dict:
@@ -80,6 +96,10 @@ def normalize_diagram_spec(spec: dict) -> dict:
     if center_label is not None and not isinstance(center_label, str):
         raise ValueError("center_label")
 
+    autonumber = data.setdefault("autonumber", diagram_type == "sequence")
+    if not isinstance(autonumber, bool):
+        raise ValueError("autonumber must be a boolean")
+
     raw_nodes = data.get("nodes")
     if not isinstance(raw_nodes, list) or not raw_nodes:
         raise ValueError("nodes must be a non-empty list")
@@ -105,6 +125,9 @@ def normalize_diagram_spec(spec: dict) -> dict:
         role = node.setdefault("role", "normal")
         if role not in NODE_ROLES:
             raise ValueError(f"Invalid node role: {role}")
+        shape = node.setdefault("shape", "auto")
+        if shape not in NODE_SHAPES:
+            raise ValueError(f"Invalid node shape: {shape}")
         for key in ("sublabel", "metric", "tag", "icon", "date"):
             if not isinstance(node[key], str):
                 raise ValueError(f"Node {nid} field {key} must be a string")
@@ -171,7 +194,7 @@ def normalize_diagram_spec(spec: dict) -> dict:
         src, dst = raw_edge.get("from"), raw_edge.get("to")
         if src not in node_ids or dst not in node_ids:
             raise ValueError(f"Edge references unknown node: {src!r} -> {dst!r}")
-        if src == dst:
+        if src == dst and diagram_type != "sequence":
             raise ValueError(f"Self-loop edge not supported on {src!r}")
         edge = dict(raw_edge)
         edge.setdefault("label", "")
@@ -182,4 +205,31 @@ def normalize_diagram_spec(spec: dict) -> dict:
             raise ValueError("Edge label must be a string")
         edges.append(edge)
     data["edges"] = edges
+
+    raw_msgs = data.setdefault("messages", [])
+    if not isinstance(raw_msgs, list):
+        raise ValueError("messages must be a list")
+    messages = []
+    for idx, raw_msg in enumerate(raw_msgs):
+        if not isinstance(raw_msg, dict) or (set(raw_msg) - _MSG_KEYS):
+            raise ValueError("Invalid message fields")
+        src, dst = raw_msg.get("from"), raw_msg.get("to")
+        if src not in node_ids or dst not in node_ids:
+            raise ValueError(f"Message references unknown participant: {src!r} -> {dst!r}")
+        msg = dict(raw_msg)
+        msg.setdefault("label", "")
+        msg.setdefault("kind", "self" if src == dst else "sync")
+        msg.setdefault("step", idx + 1)
+        messages.append(msg)
+    data["messages"] = messages
+
+    raw_frags = data.setdefault("fragments", [])
+    if not isinstance(raw_frags, list):
+        raise ValueError("fragments must be a list")
+    fragments = []
+    for raw_frag in raw_frags:
+        if not isinstance(raw_frag, dict) or (set(raw_frag) - _FRAG_KEYS):
+            raise ValueError("Invalid fragment fields")
+        fragments.append(dict(raw_frag))
+    data["fragments"] = fragments
     return data

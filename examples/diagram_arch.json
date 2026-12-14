@@ -1,9 +1,10 @@
 {
   "schema_version": 2,
   "title": "AI 智能体多工具协同架构",
-  "subtitle": "ELK.js 分层布局 × xyflow 双层卡片与端口连线 · 零外网离线渲染",
-  "style": "linear-dark",
+  "subtitle": "ELK.js 拓扑布局 × 语义多态节点组件 × 多层流光连线 · 零外网离线渲染",
+  "style": "apple-minimal",
   "palette": "auto",
+  "brand": "#0EA5E9",
   "diagram_type": "layered-arch",
   "diagram_style": "xyflow-modern",
   "direction": "LR",
