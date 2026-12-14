@@ -1,26 +1,43 @@
 import argparse
+from dataclasses import asdict
 import importlib.util
 import json
 from pathlib import Path
 import sys
 
 from . import VERSION
-from .catalog import Catalog, Problem, FAMILIES
-from .media import sheet, raster
-from .pipeline import plan, render, verify, dump
+from .catalog import Catalog, Problem
+from .media import raster, sheet
+from .pipeline import dump, plan, render, verify
+from .review import PROFILES, compare, score
 from .search import rank
-from .review import compare, score, PROFILES
 
 
 def run():
     parser = argparse.ArgumentParser(prog="python -m iconcraft")
     subs = parser.add_subparsers(dest="action", required=True)
     subs.add_parser("doctor")
+
+    templates = subs.add_parser("templates")
+    template_commands = templates.add_subparsers(dest="template_action", required=True)
+    template_commands.add_parser("list")
+    template_show = template_commands.add_parser("show")
+    template_show.add_argument("name")
+
+    from .tokens.system import RECIPES, derive_theme, get_theme
+
+    palette = subs.add_parser("palette")
+    source = palette.add_mutually_exclusive_group(required=True)
+    source.add_argument("--theme", choices=RECIPES)
+    source.add_argument("--brand")
+    palette.add_argument("--mood", choices=RECIPES)
+    palette.add_argument("--format", choices=("json", "css", "pptx-theme"), default="json")
+
     for name in ("search", "preview"):
         p = subs.add_parser(name)
         p.add_argument("query")
         p.add_argument("--domain", default="")
-        p.add_argument("--family",  default="outline")
+        p.add_argument("--family", default="outline")
         p.add_argument("--top", type=int, default=6)
         if name == "preview":
             p.add_argument("--out", type=Path, required=True)
@@ -37,37 +54,73 @@ def run():
     p.add_argument("--medium", choices=PROFILES, required=True)
     p.add_argument("--png", action="store_true")
     subs.add_parser("score").add_argument("folder", type=Path)
+
     from . import art
     art.register(subs)
-    imp=subs.add_parser("import-svg")
-    imp.add_argument("source",type=Path)
-    imp.add_argument("--name",required=True)
+
+    imp = subs.add_parser("import-svg")
+    imp.add_argument("source", type=Path)
+    imp.add_argument("--name", required=True)
+
     from . import studio
     studio.register(subs)
+
+    from . import assets
+    assets.register(subs)
+
     args = parser.parse_args()
+
+    if args.action == "templates":
+        folder = Path(__file__).resolve().parents[1] / "templates" / "goldens"
+        available = sorted(folder.glob("*.html"))
+        if args.template_action == "list":
+            return {"templates": [p.name for p in available]}
+        matches = [p for p in available if args.name in (p.name, p.stem)]
+        if len(matches) != 1:
+            raise ValueError(f"Unknown template name: {args.name}")
+        return matches[0].read_text(encoding="utf8")
+
+    if args.action in ("asset", "kit"):
+        return assets.export(args)
+
+    if args.action == "palette":
+        from .tokens.serialize import css, pptx_theme
+        if args.theme and args.mood:
+            parser.error("--mood requires --brand")
+        theme = get_theme(args.theme) if args.theme else derive_theme(args.brand, args.mood or "apple-minimal")
+        return {"json": asdict, "css": css, "pptx-theme": pptx_theme}[args.format](theme)
+
     if args.action in studio.ACTIONS:
         return studio.export(args)
-    if args.action=="import-svg":
+    if args.action == "import-svg":
         from .catalog import import_svg
-        return import_svg(args.source,args.name)
+        return import_svg(args.source, args.name)
     if args.action == "art":
         return art.export(Catalog(), args)
     if args.action == "inspect":
-        return art.inspect_image(args.path,args.crop)
+        return art.inspect_image(args.path, args.crop)
     if args.action == "panel":
         return art.panel(args.folders)
+
     cat = Catalog()
     if args.action == "doctor":
-        return dict(version=VERSION, revision=cat.revision, icons=len(cat.assets), packs=cat.packs,
-                    optional={m:bool(importlib.util.find_spec(m)) for m in ("resvg_py","pptx")})
+        from .html_engine.browser import detect_browser
+        return dict(
+            version=VERSION,
+            revision=cat.revision,
+            icons=len(cat.assets),
+            packs=cat.packs,
+            browser_renderer=detect_browser()[0],
+            optional={m: bool(importlib.util.find_spec(m)) for m in ("playwright", "PIL", "fitz", "pptx", "fpdf", "resvg_py")},
+        )
     if args.action in ("search", "preview"):
         result = rank(cat, args.query, args.family, args.domain, args.top)
         if args.action == "preview":
-            cards = [(cat.assets[r["id"]],r["label"]) for r in result["candidates"]]
+            cards = [(cat.assets[r["id"]], r["label"]) for r in result["candidates"]]
             if not cards:
                 raise Problem("REVIEW", result["reason"])
             image = sheet(args.query, cards, "#164D82")
-            if args.out.suffix not in (".png",".svg"):
+            if args.out.suffix not in (".png", ".svg"):
                 raise Problem("INVALID_OUTPUT", "choose .png or .svg")
             data = raster(image, 1440) if args.out.suffix == ".png" else image.encode()
             with args.out.open("xb") as f:
@@ -94,5 +147,8 @@ if __name__ == "__main__":
         code = getattr(exc, "code", "INPUT_OR_IO")
         print(dump(dict(error=code, detail=str(exc))), file=sys.stderr)
         sys.exit(3 if code == "REVIEW" else 2)
+    if isinstance(result, str):
+        print(result)
+        sys.exit(0)
     print(dump(result), end="")
-    sys.exit(3 if result.get("status") in ("REVIEW","EXCLUDED") and sys.argv[1] != "inspect" else 0)
+    sys.exit(3 if result.get("status") in ("REVIEW", "EXCLUDED") and sys.argv[1] != "inspect" else 0)

@@ -1,10 +1,26 @@
+"""Option lists and tuple compatibility for the studio CLI and theme lookups."""
 from ..schema import OPTIONS
+from ..tokens.system import get_theme
 
-STYLES=OPTIONS["style"].split()
-ICONS=OPTIONS["icon_style"].split()[1:]
-BOXES=OPTIONS["textbox_style"].split()[1:]
-LAYOUTS=OPTIONS["layout"].split()[1:]
-THEMES=dict(zip(STYLES,zip(
-    "#F8FAFC #0B0F19 #FAF7F2 #FFFFFF #FFFDF9 #0F172A #F9FAFB #FFFBEB".split(),
-    "ocean-aurora midnight-violet terracotta atlantic peach glacier carmine warm-amber".split(),
-    "#2563EB #818CF8 #1E3A5F #D97706 #7C5CFF #38BDF8 #991B1B #18181B".split())))
+STYLES = OPTIONS["style"].split()
+ICONS = OPTIONS["icon_style"].split()[1:]
+BOXES = OPTIONS["textbox_style"].split()[1:]
+# Preserve the 6 historical SVG composer layouts for M2 regression compatibility;
+# schema.py and html_engine additionally support hero-split and kpi-dashboard.
+LAYOUTS = ["bento", "process-flow", "editorial-stack", "split-compare", "kpi-strip", "floating-kit"]
+HTML_LAYOUTS = ["bento", "hero-split", "process-flow", "editorial-stack", "split-compare", "kpi-dashboard"]
+ALL_LAYOUTS = OPTIONS["layout"].split()[1:]
+DEFAULT_PALETTE = {
+    "apple-minimal": "ocean-aurora",
+    "linear-dark": "midnight-violet",
+    "editorial-warm": "terracotta",
+    "consulting-pro": "atlantic",
+    "xiaohongshu-pop": "peach",
+    "glass-aurora": "glacier",
+    "gov-classic": "carmine",
+    "neo-brutal": "warm-amber",
+}
+THEMES = {
+    name: (get_theme(name).canvas_bg, DEFAULT_PALETTE[name], get_theme(name).accent_highlight)
+    for name in STYLES
+}
