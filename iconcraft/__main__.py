@@ -38,6 +38,7 @@ def run():
         p.add_argument("query")
         p.add_argument("--domain", default="")
         p.add_argument("--family", default="outline")
+        p.add_argument("--weight", choices=("all", "outline", "duotone", "filled", "thin"), default=None)
         p.add_argument("--top", type=int, default=6)
         if name == "preview":
             p.add_argument("--out", type=Path, required=True)
@@ -114,7 +115,7 @@ def run():
             optional={m: bool(importlib.util.find_spec(m)) for m in ("playwright", "PIL", "fitz", "pptx", "fpdf", "resvg_py")},
         )
     if args.action in ("search", "preview"):
-        result = rank(cat, args.query, args.family, args.domain, args.top)
+        result = rank(cat, args.query, args.family, args.domain, args.top, weight=args.weight)
         if args.action == "preview":
             cards = [(cat.assets[r["id"]], r["label"]) for r in result["candidates"]]
             if not cards:

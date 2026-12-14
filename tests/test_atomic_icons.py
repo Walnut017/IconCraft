@@ -55,8 +55,14 @@ class AtomicIcons(unittest.TestCase):
             if style in ("glass-pill", "editorial-ink", "sticker-pop", "gradient-badge"):
                 self.assertEqual(len(color_sets), 8, style)
 
-    def test_catalog_all_498_icons_and_slots(self):
-        for uid in self.cat.assets:
+    def test_catalog_all_packs_and_slots(self):
+        self.assertGreaterEqual(len(self.cat.assets), 20000)
+        # Verify all 128 M0 paired core icons + 12 stratified icons from every super pack
+        sample_uids = list(self.cat.icons.keys())
+        for pack_id, keys in self.cat.assets._lazy_keys.items():
+            step = max(1, len(keys) // 12)
+            sample_uids.extend(f"{pack_id}/{k}" for k in keys[::step][:12])
+        for uid in sample_uids:
             for style in ICONS:
                 validate_svg_v2(render_asset(self.cat, uid, style=style))
         svg = render_asset(self.cat, "lucide/layers")
@@ -74,13 +80,13 @@ class AtomicIcons(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "icons"
             cli(
-                "kit", "--icons", "lucide/shield-check", "outline/truck",
+                "kit", "--icons", "lucide/shield-check", "iconpark/blockchain", "remix-fill/bank-card", "outline/truck",
                 "--brand", "#0EA5E9", "--out", str(out),
             )
             manifest = json.loads((out / "kit_manifest.json").read_bytes())
-            self.assertEqual(manifest["icons"][0]["sources"], ["lucide/shield", "lucide/check"])
+            self.assertEqual(manifest["icons"][0]["sources"], ["lucide/shield-check"])
             self.assertIn("#0EA5E9", (out / "tokens.css").read_text("utf8"))
-            for family in ("lucide", "outline"):
+            for family in ("lucide", "iconpark", "remix-fill", "outline"):
                 self.assertIn(self.cat.notices[family], (out / "ATTRIBUTION.md").read_text("utf8"))
             for item in manifest["icons"]:
                 validate_svg_v2((out / item["svg"]).read_text("utf8"))

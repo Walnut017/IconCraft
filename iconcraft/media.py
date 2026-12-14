@@ -15,9 +15,10 @@ def paint(icon, color):
 def frame(svg, x, y, size):
     # Catalog already validated square viewBoxes. Flatten for converters.
     attrs, body = svg.split(">", 1)
-    unit = 24 if 'viewBox="0 0 24 24"' in attrs else 256
+    m = re.search(r'viewBox="[0-9.+-]+ [0-9.+-]+ ([0-9.]+)', attrs)
+    unit = float(m.group(1)) if m else 24.0
     attrs = re.sub(r' (?:width|height|viewBox|xmlns|class)="[^"]+"', "", " ".join(attrs.split()))
-    return (f'<g transform="translate({x} {y}) scale({size/unit})"{attrs[4:]}>'
+    return (f'<g transform="translate({x} {y}) scale({size/unit:g})"{attrs[4:]}>'
             + body.split("</svg>")[0] + "</g>")
 
 

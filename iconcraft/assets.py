@@ -125,7 +125,7 @@ def export(args):
             records.append(
                 dict(
                     id=uid,
-                    sources=list(COMPOSITES.get(uid, [uid])),
+                    sources=[uid] if uid in cat.assets else list(COMPOSITES.get(uid, [uid])),
                     svg=stem + ".svg",
                     png=[f"{stem}@{s}x.png" for s in (2, 3)] if args.png else [],
                 )
