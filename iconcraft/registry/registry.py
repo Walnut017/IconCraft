@@ -1,8 +1,9 @@
 """Unified offline resource scheduler & tree-shaking bundler for IconCraft v3.0.
 
-Connects all self-contained vaults (21,393 icons, 15 font packs / 9 font modes,
+Connects all self-contained vaults (21,393 icons, 17 font packs / 9 font modes,
 10 design recipes + Open Props / Radix / Open Color tokens, 18 curated SVG shapes,
-6 arrow renderers + DOM xarrows, 15 editorial annotations, 4 SHA-256 vendor bundles)
+7 offline vector charts, 7 multi-medium export presets, 6 arrow renderers + DOM xarrows,
+15 editorial annotations, 4 SHA-256 vendor bundles, 16 static/browser lint rules)
 under a single cross-LLM discovery and bundling interface.
 """
 from __future__ import annotations
@@ -15,12 +16,14 @@ from typing import Any, Sequence
 
 from iconcraft import search as icon_search
 from iconcraft.catalog import Catalog
+from iconcraft.charts import CHART_KINDS, CHART_METADATA
 from iconcraft.components import (
     CSS_LAYERS,
     layers_for_components,
     load_component_css,
     load_component_registry,
 )
+from iconcraft.export.presets import CANVAS_PRESETS
 from iconcraft.fonts.vault import FontVault, get_vault
 from iconcraft.lint import LINT_RULES
 from iconcraft.primitives import (
@@ -292,6 +295,8 @@ class DesignRegistry:
             "radix_scales": len(scales["radix_scales"]),
             "open_color_hues": len(scales["open_color_hues"]),
             "shapes": len(shapes_map),
+            "charts": len(CHART_KINDS),
+            "export_presets": len(CANVAS_PRESETS),
             "components": len(comps_map),
             "css_layers": len(CSS_LAYERS),
             "lint_rules": len(LINT_RULES),
@@ -434,6 +439,12 @@ class DesignRegistry:
             out["icon_packs"] = sorted(self.catalog.packs.keys())
             out["icon_count"] = len(self.catalog.icons)
 
+        if norm in ("all", "chart"):
+            out["charts"] = list(CHART_METADATA.values())
+
+        if norm in ("all", "preset", "export_preset"):
+            out["presets"] = [p.to_dict() for p in CANVAS_PRESETS.values()]
+
         return out
 
     def describe(self, resource_id: str) -> dict[str, Any]:
@@ -491,6 +502,19 @@ class DesignRegistry:
             meta["id"] = key
             meta["kind"] = "font_mode"
             meta["python_usage"] = f'from iconcraft.fonts.vault import get_vault; spec = get_vault().resolve_mode("{key}")'
+            return meta
+
+        if (prefix in ("", "chart")) and key in CHART_METADATA:
+            meta = dict(CHART_METADATA[key])
+            meta["kind"] = "chart"
+            meta["python_usage"] = f'from iconcraft.charts import render_chart; svg = render_chart("{key}", ..., theme="apple-minimal")'
+            return meta
+
+        if (prefix in ("", "preset", "export_preset")) and key in CANVAS_PRESETS:
+            meta = CANVAS_PRESETS[key].to_dict()
+            meta["id"] = key
+            meta["kind"] = "preset"
+            meta["python_usage"] = f'from iconcraft.export import get_preset; p = get_preset("{key}")'
             return meta
 
         if (prefix in ("", "vendor")) and key in self._vendor_registry():
@@ -592,6 +616,20 @@ class DesignRegistry:
                 sc = _score(text)
                 if sc > 0:
                     matches.append({"kind": "font", "id": fid, "title": fmeta.get("display_name_zh", fid), "score": sc})
+
+        if norm in ("all", "chart"):
+            for cid, cmeta in CHART_METADATA.items():
+                text = f"{cid} chart {cmeta.get('name_zh', '')} {cmeta.get('name_en', '')} {cmeta.get('description', '')}"
+                sc = _score(text)
+                if sc > 0:
+                    matches.append({"kind": "chart", "id": cid, "title": cmeta.get("name_zh", cid), "score": sc})
+
+        if norm in ("all", "preset", "export_preset"):
+            for pid, pmeta in CANVAS_PRESETS.items():
+                text = f"{pid} preset {pmeta.label_zh} {pmeta.aspect} {pmeta.media_type} {pmeta.notes}"
+                sc = _score(text)
+                if sc > 0:
+                    matches.append({"kind": "preset", "id": pid, "title": pmeta.label_zh, "score": sc})
 
         matches.sort(key=lambda x: (-x["score"], x["kind"], x["id"]))
         result: dict[str, Any] = {

@@ -60,7 +60,9 @@
         "heading",
         "ui",
         "ppt"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "newsreader": {
       "id": "newsreader",
@@ -82,7 +84,9 @@
         "editorial",
         "magazine",
         "latin-serif"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "jetbrains-mono": {
       "id": "jetbrains-mono",
@@ -104,7 +108,9 @@
         "metric",
         "code",
         "tabular-nums"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "lxgw-neoxihei": {
       "id": "lxgw-neoxihei",
@@ -125,7 +131,9 @@
         "ppt",
         "tech",
         "heading"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "hwmct": {
       "id": "hwmct",
@@ -146,7 +154,9 @@
         "magazine",
         "gov-title",
         "song"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "zhuque-fangsong": {
       "id": "zhuque-fangsong",
@@ -167,22 +177,27 @@
         "fangsong",
         "legal",
         "document"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "lxgw-wenkai": {
       "id": "lxgw-wenkai",
       "css_family": "IC-lxgw-wenkai",
-      "display_name_zh": "霞鹜文楷",
+      "display_name_zh": "霞鹜文楷（Regular + Bold）",
       "display_name_en": "LXGW WenKai",
       "category": "kai-regular",
       "script": "cjk",
       "weights": [
-        400
+        400,
+        700
       ],
+      "variable": false,
+      "weight_range": null,
       "license": "SIL OFL 1.1",
       "upstream": "lxgw-wenkai-lite-webfont@1.7.0",
-      "slice_count": 97,
-      "total_bytes": 4046944,
+      "slice_count": 194,
+      "total_bytes": 8091196,
       "recommended_for": [
         "kai",
         "reading",
@@ -210,7 +225,9 @@
         "monument",
         "poster",
         "vertical"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "jiangxi-zhuokai": {
       "id": "jiangxi-zhuokai",
@@ -231,7 +248,9 @@
         "culture",
         "heading",
         "whiteboard"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "honglei-xingshu": {
       "id": "honglei-xingshu",
@@ -252,7 +271,9 @@
         "brush",
         "poster",
         "vertical"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "ma-shan-zheng": {
       "id": "ma-shan-zheng",
@@ -273,7 +294,9 @@
         "brush-kai",
         "quote",
         "culture"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "smiley-sans": {
       "id": "smiley-sans",
@@ -294,7 +317,9 @@
         "art-display",
         "xiaohongshu",
         "title"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "youshe-biaotihei": {
       "id": "youshe-biaotihei",
@@ -314,7 +339,9 @@
         "poster",
         "banner",
         "impact-title"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "zcool-xiaowei": {
       "id": "zcool-xiaowei",
@@ -335,7 +362,9 @@
         "magazine",
         "display",
         "logo"
-      ]
+      ],
+      "variable": false,
+      "weight_range": null
     },
     "zcool-kuaile": {
       "id": "zcool-kuaile",
@@ -356,15 +385,83 @@
         "whiteboard",
         "playful",
         "annotation"
+      ],
+      "variable": false,
+      "weight_range": null
+    },
+    "noto-sans-sc": {
+      "id": "noto-sans-sc",
+      "css_family": "IC-noto-sans-sc",
+      "display_name_zh": "思源黑体（全字重可变）",
+      "display_name_en": "Noto Sans SC Variable",
+      "category": "sans-modern",
+      "script": "cjk",
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "variable": true,
+      "weight_range": "100 900",
+      "license": "SIL OFL 1.1",
+      "upstream": "@fontsource-variable/noto-sans-sc@5.3.2",
+      "slice_count": 101,
+      "total_bytes": 4500544,
+      "recommended_for": [
+        "body",
+        "heading",
+        "ui",
+        "ppt",
+        "tech",
+        "report",
+        "executive"
+      ]
+    },
+    "noto-serif-sc": {
+      "id": "noto-serif-sc",
+      "css_family": "IC-noto-serif-sc",
+      "display_name_zh": "思源宋体（全字重可变）",
+      "display_name_en": "Noto Serif SC Variable",
+      "category": "serif-editorial",
+      "script": "cjk",
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "variable": true,
+      "weight_range": "200 900",
+      "license": "SIL OFL 1.1",
+      "upstream": "@fontsource-variable/noto-serif-sc@5.3.2",
+      "slice_count": 101,
+      "total_bytes": 6030988,
+      "recommended_for": [
+        "serif",
+        "editorial",
+        "magazine",
+        "gov-title",
+        "song",
+        "heading"
       ]
     }
   },
   "modes": {
     "modern-tech": {
-      "label_zh": "现代科技（无衬线黑体）",
-      "display": "lxgw-neoxihei",
-      "heading": "lxgw-neoxihei",
-      "body": "lxgw-neoxihei",
+      "label_zh": "现代科技（思源黑体全字重 + Inter）",
+      "display": "noto-sans-sc",
+      "heading": "noto-sans-sc",
+      "body": "noto-sans-sc",
       "accent": "inter",
       "mono": "jetbrains-mono",
       "latin": "inter",
@@ -414,7 +511,7 @@
     "gov-official": {
       "label_zh": "正式公文（国标红头/仿宋体系）",
       "display": "hwmct",
-      "heading": "lxgw-neoxihei",
+      "heading": "noto-sans-sc",
       "body": "zhuque-fangsong",
       "accent": "lxgw-wenkai",
       "mono": "jetbrains-mono",
@@ -626,9 +723,9 @@
       "supports_vertical": false
     },
     "magazine-vintage": {
-      "label_zh": "复古刊物（小薇艺术衬线 + 汇文明朝）",
+      "label_zh": "复古刊物（小薇艺术衬线 + 思源宋体 + 霞鹜文楷）",
       "display": "zcool-xiaowei",
-      "heading": "hwmct",
+      "heading": "noto-serif-sc",
       "body": "lxgw-wenkai",
       "accent": "newsreader",
       "mono": "jetbrains-mono",
@@ -675,10 +772,10 @@
       "supports_vertical": false
     },
     "executive-consult": {
-      "label_zh": "高管咨询（晰黑标题 + 明朝要点）",
-      "display": "lxgw-neoxihei",
-      "heading": "hwmct",
-      "body": "lxgw-neoxihei",
+      "label_zh": "高管咨询（思源黑体标题 + 思源宋体要点）",
+      "display": "noto-sans-sc",
+      "heading": "noto-serif-sc",
+      "body": "noto-sans-sc",
       "accent": "inter",
       "mono": "jetbrains-mono",
       "latin": "inter",

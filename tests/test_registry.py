@@ -1,4 +1,4 @@
-"""Stage 2 tests: unified DesignRegistry & tree-shaking ResourceBundle."""
+"""Stage 2–4 tests: unified DesignRegistry & tree-shaking ResourceBundle."""
 from __future__ import annotations
 
 import unittest
@@ -17,7 +17,7 @@ class DesignRegistryTests(unittest.TestCase):
         v = self.reg.verify_all()
         self.assertTrue(v["ok"], msg=f"Errors: {v['errors']}")
         self.assertGreaterEqual(v["locked_files"], 32)
-        self.assertEqual(v["locked_fonts"], 15)
+        self.assertEqual(v["locked_fonts"], 17)
         self.assertEqual(v["vendor_bundles"], 4)
         self.assertEqual(v["shapes"], 18)
         self.assertEqual(v["components"], 18)
@@ -25,13 +25,15 @@ class DesignRegistryTests(unittest.TestCase):
         s = self.reg.summary()
         self.assertEqual(s["icons"], 21393)
         self.assertEqual(s["icon_packs"], 10)
-        self.assertEqual(s["fonts"], 15)
+        self.assertEqual(s["fonts"], 17)
         self.assertEqual(s["font_modes"], 9)
         self.assertEqual(s["themes"], 10)
         self.assertEqual(s["shapes"], 18)
+        self.assertEqual(s["charts"], 7)
+        self.assertEqual(s["export_presets"], 7)
         self.assertEqual(s["components"], 18)
         self.assertEqual(s["css_layers"], 3)
-        self.assertEqual(s["lint_rules"], 12)
+        self.assertEqual(s["lint_rules"], 16)
         self.assertEqual(s["arrows"], 6)
         self.assertEqual(s["xarrow_paths"], 4)
         self.assertEqual(s["annotations"], 15)
@@ -39,11 +41,17 @@ class DesignRegistryTests(unittest.TestCase):
 
     def test_list_resources_filters(self):
         all_res = self.reg.list_resources()
-        for key in ("shapes", "components", "arrows", "annotations", "fonts", "font_modes", "themes", "colors", "vendor", "icon_packs"):
+        for key in ("shapes", "charts", "presets", "components", "arrows", "annotations", "fonts", "font_modes", "themes", "colors", "vendor", "icon_packs"):
             self.assertIn(key, all_res)
 
         seals = self.reg.list_resources("shapes", category="seal")["shapes"]
         self.assertEqual({x["id"] for x in seals}, {"seal/zhuwen", "seal/baiwen"})
+
+        charts = self.reg.list_resources("charts")["charts"]
+        self.assertEqual({x["id"] for x in charts}, {"bar", "line", "donut", "gauge", "radar", "heatmap", "funnel"})
+
+        presets = self.reg.list_resources("presets")["presets"]
+        self.assertEqual(len(presets), 7)
 
         disp_comps = self.reg.list_resources("components", category="display")["components"]
         self.assertEqual(len(disp_comps), 6)
@@ -56,12 +64,15 @@ class DesignRegistryTests(unittest.TestCase):
     def test_describe_all_prefixes(self):
         checks = [
             ("shape:bg/waves-hero", "shape"),
+            ("chart:bar", "chart"),
+            ("preset:slide-16x9", "preset"),
             ("component:display/magic-card", "component"),
             ("arrow:orthogonal", "arrow"),
             ("annotation:freehand-circle", "annotation"),
             ("annotation:rough-rectangle", "annotation"),
             ("theme:weibei-ink", "theme"),
             ("font:lxgw-wenkai", "font"),
+            ("font:noto-sans-sc", "font"),
             ("mode:gov-official", "font_mode"),
             ("color:indigo", "color"),
             ("vendor:ic-xarrows.js.gz", "vendor"),
@@ -78,6 +89,9 @@ class DesignRegistryTests(unittest.TestCase):
     def test_bilingual_unified_search(self):
         res_wave = self.reg.search("wave")
         self.assertTrue(any(m["id"].startswith("bg/waves") for m in res_wave["matches"]))
+
+        res_funnel = self.reg.search("漏斗")
+        self.assertTrue(any(m["kind"] == "chart" and m["id"] == "funnel" for m in res_funnel["matches"]))
 
         res_zh_seal = self.reg.search("印章")
         res_zhuwen = self.reg.search("zhuwen")

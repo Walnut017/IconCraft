@@ -1,8 +1,9 @@
-"""Stage 1 CLI verification for streamlined v3 commands: doctor, catalog, asset, diagram."""
+"""Stage 1–4 CLI verification: doctor, catalog, bundle, export, lint, diagram."""
 import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import unittest
 from xml.etree import ElementTree as ET
 
@@ -26,8 +27,11 @@ class CliV3Tests(unittest.TestCase):
         self.assertEqual(doc["icons"], 21393)
         self.assertTrue(doc["design_system"]["lock_verified"])
         self.assertEqual(doc["design_system"]["themes"], 10)
-        self.assertEqual(doc["design_system"]["fonts"], 15)
+        self.assertEqual(doc["design_system"]["fonts"], 17)
         self.assertEqual(doc["design_system"]["font_modes"], 9)
+        self.assertEqual(doc["design_system"]["charts"], 7)
+        self.assertEqual(doc["design_system"]["export_presets"], 7)
+        self.assertEqual(doc["design_system"]["lint_rules"], 16)
         self.assertEqual(doc["design_system"]["radix_scales"], 31)
         self.assertEqual(doc["design_system"]["open_color_hues"], 13)
 
@@ -111,18 +115,26 @@ class CliV3Tests(unittest.TestCase):
         self.assertEqual(desc["kind"], "shape")
         self.assertIn("python_usage", desc)
 
-    def test_stage3_components_bundle_and_lint_cli(self):
-        import tempfile
-
+    def test_stage3_and_stage4_cli_commands(self):
         doc = json.loads(run_cli("doctor").stdout)
         ds = doc["design_system"]
         self.assertEqual(ds["components"], 18)
         self.assertEqual(ds["css_layers"], 3)
-        self.assertEqual(ds["lint_rules"], 12)
+        self.assertEqual(ds["lint_rules"], 16)
+        self.assertEqual(ds["charts"], 7)
+        self.assertEqual(ds["export_presets"], 7)
         self.assertEqual(ds["locked_files"], 32)
 
         comps = json.loads(run_cli("catalog", "components").stdout)
         self.assertEqual(len(comps["components"]), 18)
+
+        charts = json.loads(run_cli("catalog", "charts").stdout)
+        self.assertEqual(len(charts["charts"]), 7)
+        radar_svg = run_cli("catalog", "charts", "--preview", "radar", "--theme", "linear-dark").stdout
+        self.assertIn('data-ic-primitive="chart/radar"', radar_svg)
+
+        presets = json.loads(run_cli("catalog", "presets").stdout)
+        self.assertEqual(len(presets["presets"]), 7)
 
         src = json.loads(run_cli("catalog", "components", "--source", "display/magic-card").stdout)
         self.assertIn(".ic-magic-card", src["css"])
@@ -161,3 +173,29 @@ class CliV3Tests(unittest.TestCase):
             self.assertFalse(bad_json["ok"])
             rules = {i["rule"] for i in bad_json["issues"]}
             self.assertTrue({"IC002", "IC005", "IC012"} <= rules)
+
+            # Stage 4 export CLI offline formats (html, portable-html, wechat-html)
+            spec_p = Path(tmp) / "spec.json"
+            spec_p.write_text(
+                json.dumps({
+                    "title": "CLI 导出验证",
+                    "preset": "wechat-article",
+                    "theme": "apple-minimal",
+                    "blocks": [
+                        {"type": "card", "title": "卡片标题", "body": "内容正常展示"},
+                        {"type": "chart", "chart": "bar", "categories": ["A", "B"], "values": [24, 68]},
+                    ],
+                }, ensure_ascii=False),
+                encoding="utf8",
+            )
+            exp_dir = Path(tmp) / "exported"
+            exp_res = json.loads(
+                run_cli(
+                    "export", str(spec_p), "--out", str(exp_dir),
+                    "--formats", "html", "portable-html", "wechat-html",
+                ).stdout
+            )
+            self.assertTrue(exp_res["ok"])
+            self.assertTrue((exp_dir / "index.html").is_file())
+            self.assertTrue((exp_dir / "portable.html").is_file())
+            self.assertTrue((exp_dir / "wechat.html").is_file())

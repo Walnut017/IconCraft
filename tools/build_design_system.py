@@ -373,13 +373,15 @@ FONT_SPECS = [
     {
         "id": "lxgw-wenkai",
         "pkg": "lxgw-wenkai-lite-webfont",
-        "version": "latest",
-        "css_paths": ["package/lxgwwenkailite-regular.css"],
-        "display_name_zh": "霞鹜文楷",
+        "version": "1.7.0",
+        "css_paths": ["package/lxgwwenkailite-regular.css", "package/lxgwwenkailite-bold.css"],
+        "display_name_zh": "霞鹜文楷（Regular + Bold）",
         "display_name_en": "LXGW WenKai",
         "category": "kai-regular",
         "script": "cjk",
-        "weights": [400],
+        "weights": [400, 700],
+        "variable": False,
+        "weight_range": None,
         "license": "SIL OFL 1.1",
         "recommended_for": ["kai", "reading", "quote", "gov-heading3"],
     },
@@ -487,6 +489,36 @@ FONT_SPECS = [
         "license": "SIL OFL 1.1",
         "recommended_for": ["sketch", "whiteboard", "playful", "annotation"],
     },
+    {
+        "id": "noto-sans-sc",
+        "pkg": "@fontsource-variable/noto-sans-sc",
+        "version": "5.3.2",
+        "css_paths": ["package/index.css"],
+        "display_name_zh": "思源黑体（全字重可变）",
+        "display_name_en": "Noto Sans SC Variable",
+        "category": "sans-modern",
+        "script": "cjk",
+        "weights": [100, 200, 300, 400, 500, 600, 700, 800, 900],
+        "variable": True,
+        "weight_range": "100 900",
+        "license": "SIL OFL 1.1",
+        "recommended_for": ["body", "heading", "ui", "ppt", "tech", "report", "executive"],
+    },
+    {
+        "id": "noto-serif-sc",
+        "pkg": "@fontsource-variable/noto-serif-sc",
+        "version": "5.3.2",
+        "css_paths": ["package/index.css"],
+        "display_name_zh": "思源宋体（全字重可变）",
+        "display_name_en": "Noto Serif SC Variable",
+        "category": "serif-editorial",
+        "script": "cjk",
+        "weights": [200, 300, 400, 500, 600, 700, 800, 900],
+        "variable": True,
+        "weight_range": "200 900",
+        "license": "SIL OFL 1.1",
+        "recommended_for": ["serif", "editorial", "magazine", "gov-title", "song", "heading"],
+    },
 ]
 
 CATEGORIES = {
@@ -503,10 +535,10 @@ CATEGORIES = {
 
 TYPOGRAPHY_MODES = {
     "modern-tech": {
-        "label_zh": "现代科技（无衬线黑体）",
-        "display": "lxgw-neoxihei",
-        "heading": "lxgw-neoxihei",
-        "body": "lxgw-neoxihei",
+        "label_zh": "现代科技（思源黑体全字重 + Inter）",
+        "display": "noto-sans-sc",
+        "heading": "noto-sans-sc",
+        "body": "noto-sans-sc",
         "accent": "inter",
         "mono": "jetbrains-mono",
         "latin": "inter",
@@ -525,7 +557,7 @@ TYPOGRAPHY_MODES = {
     "gov-official": {
         "label_zh": "正式公文（国标红头/仿宋体系）",
         "display": "hwmct",
-        "heading": "lxgw-neoxihei",
+        "heading": "noto-sans-sc",
         "body": "zhuque-fangsong",
         "accent": "lxgw-wenkai",
         "mono": "jetbrains-mono",
@@ -603,9 +635,9 @@ TYPOGRAPHY_MODES = {
         "supports_vertical": False,
     },
     "magazine-vintage": {
-        "label_zh": "复古刊物（小薇艺术衬线 + 汇文明朝）",
+        "label_zh": "复古刊物（小薇艺术衬线 + 思源宋体 + 霞鹜文楷）",
         "display": "zcool-xiaowei",
-        "heading": "hwmct",
+        "heading": "noto-serif-sc",
         "body": "lxgw-wenkai",
         "accent": "newsreader",
         "mono": "jetbrains-mono",
@@ -623,10 +655,10 @@ TYPOGRAPHY_MODES = {
         "supports_vertical": False,
     },
     "executive-consult": {
-        "label_zh": "高管咨询（晰黑标题 + 明朝要点）",
-        "display": "lxgw-neoxihei",
-        "heading": "hwmct",
-        "body": "lxgw-neoxihei",
+        "label_zh": "高管咨询（思源黑体标题 + 思源宋体要点）",
+        "display": "noto-sans-sc",
+        "heading": "noto-serif-sc",
+        "body": "noto-sans-sc",
         "accent": "inter",
         "mono": "jetbrains-mono",
         "latin": "inter",
@@ -714,13 +746,14 @@ def _rewrite_font_css(css_path_in_tar: str, css_text: str, css_family: str, memb
 
         font_style = style_m.group(1).strip().rstrip(";") if style_m else "normal"
         font_weight = weight_m.group(1).strip().rstrip(";") if weight_m else "400"
+        src_format = "woff2-variations" if "woff2-variations" in body else "woff2"
         lines = [
             "@font-face {",
             f"  font-family: '{css_family}';",
             f"  font-style: {font_style};",
             f"  font-weight: {font_weight};",
             "  font-display: block;",
-            f"  src: url('./{flat_name}') format('woff2');",
+            f"  src: url('./{flat_name}') format('{src_format}');",
         ]
         if range_m:
             lines.append(f"  unicode-range: {range_m.group(1).strip().rstrip(';')};")
@@ -730,10 +763,20 @@ def _rewrite_font_css(css_path_in_tar: str, css_text: str, css_family: str, memb
     return blocks
 
 
-def extract_fonts(out_dir: Path, cache_dir: Path | None = None) -> dict[str, dict]:
+def extract_fonts(out_dir: Path, cache_dir: Path | None = None, *, only_ids: set[str] | None = None) -> dict[str, dict]:
     fonts_root = out_dir / "fonts"
-    if fonts_root.exists():
-        shutil.rmtree(fonts_root)
+    existing_reg_fonts: dict[str, dict] = {}
+    existing_font_locks: dict[str, dict] = {}
+    if only_ids is None:
+        if fonts_root.exists():
+            shutil.rmtree(fonts_root)
+    else:
+        reg_path = fonts_root / "registry.json"
+        lock_path = out_dir / "manifest.lock.json"
+        if reg_path.is_file():
+            existing_reg_fonts = json.loads(reg_path.read_text(encoding="utf8")).get("fonts", {})
+        if lock_path.is_file():
+            existing_font_locks = json.loads(lock_path.read_text(encoding="utf8")).get("fonts", {})
     fonts_root.mkdir(parents=True, exist_ok=True)
 
     registry_fonts: dict[str, dict] = {}
@@ -742,9 +785,21 @@ def extract_fonts(out_dir: Path, cache_dir: Path | None = None) -> dict[str, dic
     for spec in FONT_SPECS:
         fid = spec["id"]
         css_family = f"IC-{fid}"
+        if only_ids is not None and fid not in only_ids:
+            if fid not in existing_reg_fonts or fid not in existing_font_locks:
+                raise RuntimeError(f"Missing existing font metadata for untouched pack {fid}")
+            prev = dict(existing_reg_fonts[fid])
+            prev["variable"] = bool(spec.get("variable", False))
+            prev["weight_range"] = spec.get("weight_range")
+            registry_fonts[fid] = prev
+            font_locks[fid] = dict(existing_font_locks[fid])
+            continue
+
         raw, meta = _fetch_tarball(spec["pkg"], spec["version"], cache_dir)
         actual_version = meta["version"]
         font_dir = fonts_root / fid
+        if font_dir.exists():
+            shutil.rmtree(font_dir)
         font_dir.mkdir(parents=True, exist_ok=True)
 
         all_blocks: list[str] = []
@@ -798,6 +853,8 @@ def extract_fonts(out_dir: Path, cache_dir: Path | None = None) -> dict[str, dic
             "category": spec["category"],
             "script": spec["script"],
             "weights": spec["weights"],
+            "variable": bool(spec.get("variable", False)),
+            "weight_range": spec.get("weight_range"),
             "license": spec["license"],
             "upstream": f"{spec['pkg']}@{actual_version}",
             "slice_count": len(woff2_files),
@@ -924,6 +981,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=DESIGN_SYSTEM)
     parser.add_argument("--shapes-only", action="store_true", help="Offline: regenerate curated shapes and refresh manifest.lock.json without fetching npm")
     parser.add_argument("--refresh-lock", action="store_true", help="Offline: refresh manifest.lock.json hashes for all local tokens/shapes/components/media without fetching npm")
+    parser.add_argument("--update-fonts", nargs="+", metavar="ID", help="Fetch/update specific font IDs and refresh registry + manifest.lock.json")
     args = parser.parse_args()
 
     if args.shapes_only or args.refresh_lock:
@@ -938,9 +996,21 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         cache = args.cache_dir or Path(tmp)
+        if args.update_fonts:
+            known = {s["id"] for s in FONT_SPECS}
+            unknown = [fid for fid in args.update_fonts if fid not in known]
+            if unknown:
+                raise SystemExit(f"Unknown font id(s): {unknown}")
+            print(f"Incrementally updating font pack(s): {', '.join(args.update_fonts)} ...")
+            font_locks = extract_fonts(args.out, cache, only_ids=set(args.update_fonts))
+            write_manifest_lock(args.out, font_locks)
+            total_font_mb = sum(v["total_bytes"] for v in font_locks.values()) / (1024 * 1024)
+            print(f"Done. Locked {len(font_locks)} font packs ({total_font_mb:.2f} MB) in {args.out}")
+            return
+
         print("Extracting Layer 1 tokens...")
         extract_tokens(args.out, cache)
-        print("Extracting Layer 2 open-source font packs (15 families)...")
+        print(f"Extracting Layer 2 open-source font packs ({len(FONT_SPECS)} families)...")
         font_locks = extract_fonts(args.out, cache)
         print("Extracting Layer 3 curated SVG shapes (18 shapes)...")
         shapes_entries = extract_shapes(args.out)

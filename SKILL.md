@@ -1,6 +1,6 @@
 ---
 name: iconcraft
-description: Offline-first visual design asset OS for AI agents (Codex, DeepSeek, Qwen, Gemini, Claude). Provides 21,393 local SVG icons, 15 full Chinese/Latin font packs across 9 typography modes, 3-tier Radix/Open-Color/Open-Props design tokens, 18 curated SVG shapes, 18 UI/Prose/Display components, live DOM connectors (ic-xarrows), freehand/rough annotations, and an automated 12-rule design linter (`iconcraft lint`). Zero external network APIs or CDNs.
+description: Offline-first visual design asset OS for AI agents (Codex, DeepSeek, Qwen, Gemini, Claude). Provides 21,393 local SVG icons, 17 Chinese/Latin font packs (including full-weight variable Noto Sans/Serif SC and WenKai Regular+Bold) across 9 typography modes, 3-tier Radix/Open-Color/Open-Props design tokens, 18 curated SVG shapes, 7 offline vector chart primitives, 18 UI/Prose/Display components, live DOM connectors (ic-xarrows), freehand/rough annotations, a multi-medium exporter (portable HTML, WeChat inline HTML, PNG, PDF, 16:9 OOXML PPTX), and a 16-rule static+browser design linter (`iconcraft lint`). Zero external network APIs or CDNs.
 ---
 
 # IconCraft v3.0 · Agent Operating Guide
@@ -13,7 +13,7 @@ Run commands from the repository root (`python3 -m iconcraft ...`) or import `ic
    ```sh
    python3 -m iconcraft doctor
    ```
-   Verify `lock_verified: true`, `vendor_verified: true`, and available renderers (`chrome` / `playwright`). Never run `pip install` or curl external assets at runtime.
+   Verify `lock_verified: true`, `vendor_verified: true`, `fonts: 17`, `charts: 7`, `export_presets: 7`, `lint_rules: 16`, and available renderers (`chrome` / `playwright`). Never run `pip install` or curl external assets at runtime.
 
 2. **Search & Inspect Exact Asset IDs (Never Guess Names)**
    ```sh
@@ -21,25 +21,33 @@ Run commands from the repository root (`python3 -m iconcraft ...`) or import `ic
    python3 -m iconcraft catalog icons "<chinese-or-english-concept>"
    python3 -m iconcraft catalog describe "<resource_id>"
    ```
-   Supported ID prefixes for `describe`: `shape:`, `component:`, `arrow:`, `annotation:`, `theme:`, `font:`, `mode:`, `color:`, `vendor:`, or an icon ID such as `lucide/server`.
+   Supported ID prefixes for `describe`: `shape:`, `chart:`, `preset:`, `component:`, `arrow:`, `annotation:`, `theme:`, `font:`, `mode:`, `color:`, `vendor:`, or an icon ID such as `lucide/server`.
 
-3. **Select Cohesive Theme, Font Mode, Shapes & Components**
+3. **Select Cohesive Theme, Font Mode, Shapes, Charts & Components**
    - Pick a theme from `catalog themes` (light, dark, consulting, editorial, or Chinese official/ink presets) and optional `--font-mode` from `catalog font-modes`.
-   - Inspect HTML templates and minimal CSS layers before embedding:
+   - Inspect HTML templates, charts, canvas presets, and minimal CSS layers before embedding:
      ```sh
      python3 -m iconcraft catalog components --source display/magic-card
+     python3 -m iconcraft catalog charts --preview bar --theme apple-minimal
+     python3 -m iconcraft catalog presets
      python3 -m iconcraft catalog shapes --preview seal/zhuwen --primary "#B91C1C"
      ```
 
-4. **Resolve Tree-Shaken Bundle & Render**
-   - **CLI (shell/any LLM)**:
+4. **Resolve Tree-Shaken Bundle or Compile Multi-Medium Artifact**
+   - **CLI Bundle (custom HTML authoring)**:
      ```sh
      python3 -m iconcraft bundle --theme weibei-ink --icons lucide/cpu lucide/layers --shapes seal/zhuwen --components display/stamp-title ui/card --format head-html
+     ```
+   - **Unified Multi-Medium Exporter (`iconcraft export`)**:
+     ```sh
+     python3 -m iconcraft export spec.json --out build/out_demo \
+       --formats html portable-html wechat-html png pdf pptx
      ```
    - **Python API**:
      ```python
      from iconcraft.registry import get_registry
-     from iconcraft.components import render_card, render_display_title
+     from iconcraft.charts import bar_chart, donut_chart
+     from iconcraft.export import export_artifact
 
      reg = get_registry()
      bundle = reg.resolve_bundle(
@@ -50,10 +58,9 @@ Run commands from the repository root (`python3 -m iconcraft ...`) or import `ic
          components=["ui/card", "display/stamp-title"],
          include_xarrows=True,
      )
-     head_html = bundle.render_head()  # injects only fonts, CSS layers & vendor scripts needed
      ```
 
-5. **Run the Agent-First Design Linter (`IC001`–`IC012`) Before Delivery**
+5. **Run the Agent-First Visual Linter (`IC001`–`IC012` + `IC101`–`IC104`) Before Delivery**
    ```sh
    python3 -m iconcraft lint <output.html-or-dir> --strict --browser
    ```
@@ -79,32 +86,33 @@ Run commands from the repository root (`python3 -m iconcraft ...`) or import `ic
 
 Any brand hex can derive tokens dynamically: `catalog themes --brand "#0EA5E9" --mood consulting-pro --format css`.
 
-### 2. Typography Modes (`catalog font-modes`, 9 modes across 15 WOFF2 font packs)
-`modern-tech` · `gov-official` (仿宋+黑体公文) · `weibei-culture` (榜书碑刻+端楷, supports `supports_vertical`) · `calligraphy-editorial` (行书+古籍) · `poster-impact` · `magazine-vintage` · `executive-consult` · `sketch-whiteboard` · `mono-engineering`
+### 2. Typography Modes (`catalog font-modes`, 9 modes across 17 WOFF2 font packs)
+Includes variable full-weight CJK families `noto-sans-sc` (`100 900`), `noto-serif-sc` (`200 900`), and dual-weight `lxgw-wenkai` (`400` + `700`) so CJK headings/bold text render with authentic font weights without synthetic faux-bolding.
+Modes: `modern-tech` · `gov-official` · `weibei-culture` (supports `supports_vertical`) · `calligraphy-editorial` · `poster-impact` · `magazine-vintage` · `executive-consult` · `sketch-whiteboard` · `mono-engineering`
 
-### 3. Vector Primitives & Decorative Shapes
-- **18 Curated Shapes (`catalog shapes`)**:
-  - `bg/`: `waves-hero`, `waves-layered`, `peaks-hero`, `low-poly-dark`, `topo-subtle`, `grid-fade-dots`
-  - `accent/`: `blob-soft`, `blob-organic`, `radial-burst`
-  - `texture/`: `paper-grain`, `grid-fade-lines`
-  - `divider/`: `double-hairline`, `diamond-rule`, `cloud-knot`
-  - `frame/`: `corner-bracket`, `corner-huiwen`
-  - `seal/`: `zhuwen` (朱文), `baiwen` (白文)
-- **6 Arrow Line Styles (`catalog arrows`)**: `curved`, `straight`, `orthogonal`, `dashed`, `tapered`, `gradient` (+ 7 heads, 4 tails, and declarative `<ic-arrow path="smooth|grid|straight|perfect">` DOM connectors).
-- **15 Editorial Annotations (`catalog annotations`)**: 7 `perfect-freehand` brush strokes (`underline`, `double-underline`, `wave`, `circle`, `highlighter`, `bracket`, `arrow`) + 8 selector-bound `rough.js` overlays.
-- **21,393 Icons (`catalog icons`)**: `lucide`, `iconpark`, `tabler-outline`, `tabler-filled`, `phosphor`, `phosphor-regular`, `phosphor-fill`, `phosphor-thin`, `remix-line`, `remix-fill`.
+### 3. Vector Primitives, Charts & Decorative Shapes
+- **7 Offline Charts (`catalog charts`, `iconcraft.charts`)**: `bar` (vertical/horizontal/grouped), `line` (smooth/area), `donut`, `gauge`, `radar`, `heatmap`, `funnel` — pure ThemeTokens-bound SVG passing `validate_svg_v2` and `lint_svg --strict`.
+- **18 Curated Shapes (`catalog shapes`)**: `bg/`, `accent/`, `texture/`, `divider/`, `frame/`, `seal/` (`zhuwen`, `baiwen`).
+- **6 Arrow Line Styles (`catalog arrows`)**: `curved`, `straight`, `orthogonal`, `dashed`, `tapered`, `gradient` (+ `<ic-arrow>`).
+- **15 Editorial Annotations (`catalog annotations`)**: 7 `perfect-freehand` brush strokes + 8 `rough.js` overlays.
+- **21,393 Icons (`catalog icons`)**: `lucide`, `iconpark`, `tabler-*`, `phosphor*`, `remix-*`.
 
-### 4. Commercial Components (`catalog components`, 18 templates across 3 CSS layers)
-- `ui-base` (`container`): `ui/card`, `ui/alert`, `ui/badge`, `ui/table`, `ui/steps`, `ui/callout`
-- `prose` (`typography`): `prose/article`, `prose/gov-document`
-- `display` (`typography`/`display`/`editorial`): `display/gradient-title`, `display/stamp-title`, `display/magic-card`, `display/bento-spotlight`, `display/metric-ticker`, `display/terminal-window`, `display/browser-frame`, `display/shiny-badge`, `editorial/comparison-matrix`, `editorial/timeline-rail`
+### 4. Multi-Medium Canvas Presets & Exports (`catalog presets`, `iconcraft export`)
+- **7 Canvas Presets**: `slide-16x9` (`1920x1080`), `poster-a4` (`1240x1754`), `social-3x4` (`1080x1440`), `social-1x1` (`1080x1080`), `wechat-article` (`780px` fluid), `mobile-9x16` (`1080x1920`), `doc-a4` (`1240px` fluid).
+- **6 Export Targets**: `html`, `portable-html` (unicode-range pruned Base64 WOFF2 single-file), `wechat-html` (css-var/color-mix evaluated + style inlined), `png`, `pdf`, `pptx` (pure-Python 16:9 OOXML multi-slide deck).
+
+### 5. Commercial Components (`catalog components`, 18 templates across 3 CSS layers)
+- `ui-base`: `ui/card`, `ui/alert`, `ui/badge`, `ui/table`, `ui/steps`, `ui/callout`
+- `prose`: `prose/article`, `prose/gov-document`
+- `display`: `display/gradient-title`, `display/stamp-title`, `display/magic-card`, `display/bento-spotlight`, `display/metric-ticker`, `display/terminal-window`, `display/browser-frame`, `display/shiny-badge`, `editorial/comparison-matrix`, `editorial/timeline-rail`
 
 ---
 
-## Hard Rules Enforced by `iconcraft lint` (`IC001`–`IC012`)
+## Hard Rules Enforced by `iconcraft lint` (`IC001`–`IC012` + `IC101`–`IC104`)
 
-- **IC001 / IC002**: Never emit `http://` or `https://` URLs or CDN links (`fonts.googleapis.com`, `jsdelivr`, `unpkg`, `cdnjs`). Use local `file://` font/vendor paths injected by `DesignRegistry.resolve_bundle()`.
+- **IC001 / IC002**: Never emit `http://` or `https://` URLs or CDN links (`fonts.googleapis.com`, `jsdelivr`, `unpkg`, `cdnjs`). Use local `file://` font/vendor paths injected by `DesignRegistry.resolve_bundle()` or `portable-html` data URIs.
 - **IC003 / IC010 / IC011**: Never hand-code complex `<svg>` drawings (`>4` shapes without IconCraft provenance). Always declare `x1/y1/x2/y2` on `<linearGradient>` and never include `<script>` or `on*=` inside SVG.
 - **IC004 / IC005 / IC012**: Never hardcode raw hex palettes (`>3` literals) outside tokens; bind `var(--surface-bg)`, `var(--brand-primary)`, `var(--ink-primary)`. Maintain WCAG AA contrast (`>=4.5:1`).
-- **IC006 / IC007**: Inside HTML `style="..."`, always wrap font families in **single quotes** (`style="font-family:'IC-lxgw-wenkai',sans-serif;"`) and use only registered `IC-*` font names.
+- **IC006 / IC007**: Inside HTML `style="..."`, always wrap font families in **single quotes** (`style="font-family:'IC-noto-sans-sc',sans-serif;"`) and use only registered `IC-*` font names.
 - **IC008 / IC009**: Avoid magic `z-index >= 1000` (use `--layer-1`..`--layer-5`) and avoid unbounded fixed widths `>= 1600px` without `max-width`.
+- **IC101 / IC102 / IC103 / IC104 (`--browser`)**: Runtime Chromium checks verify computed contrast (`IC101`), clip/horizontal overflow (`IC102`), non-overlay sibling collisions (`IC103`), and theme whitespace/accent fill budget (`IC104`).

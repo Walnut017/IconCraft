@@ -18,8 +18,8 @@
       "bytes": 10883
     },
     "fonts/registry.json": {
-      "sha256": "5208a98497723dc52a08389cb88ab70ccf27f8a2ef46dceb84a191633488d5d5",
-      "bytes": 19863
+      "sha256": "8ce4930fde3777ed5ba3eb306e055448579ad1d95e8578f5d3ba17bb32d8f69b",
+      "bytes": 22268
     },
     "media/PHOTO_CREDIT.md": {
       "sha256": "b3ba8388c8c61662e845764870e805d71b0cc8df3d13cf5aa389cc7e9eeab9f2",
@@ -182,10 +182,10 @@
     "lxgw-wenkai": {
       "upstream": "lxgw-wenkai-lite-webfont@1.7.0",
       "license": "SIL OFL 1.1",
-      "css_sha256": "7d23735036c182d3eeea514360109a5a853698e0611653a8f15b5ee3f6778227",
-      "slice_count": 97,
-      "total_bytes": 4046944,
-      "tree_sha256": "3fa5eaa2abce0a922ff1cb65886c3c5b98f3797ea6e7ea7954bc8c57b8b4d7de"
+      "css_sha256": "9d5e942e6ba55d0a85042e2bebdbd7722c30fc2e86a8d90dc7884025a5310d0a",
+      "slice_count": 194,
+      "total_bytes": 8091196,
+      "tree_sha256": "17c015a9ea5269558ede31c972e11aeca475338d1fa195ae569c92c739343594"
     },
     "canger-bangshu": {
       "upstream": "@chinese-fonts/cezkzdbs@3.0.0",
@@ -250,6 +250,22 @@
       "slice_count": 93,
       "total_bytes": 1017972,
       "tree_sha256": "87d52a9f29de8a89b48a76892af914db19bd9fae605813ff975d8e6187256eb2"
+    },
+    "noto-sans-sc": {
+      "upstream": "@fontsource-variable/noto-sans-sc@5.3.2",
+      "license": "SIL OFL 1.1",
+      "css_sha256": "d63143efad1b8ab5e059508c776647667043a1cf23fa8453bcae2913b3cadb11",
+      "slice_count": 101,
+      "total_bytes": 4500544,
+      "tree_sha256": "63a6d9eb4925446c0f15cc83b1765816260e1a1c9c89b24f2398baceab56765e"
+    },
+    "noto-serif-sc": {
+      "upstream": "@fontsource-variable/noto-serif-sc@5.3.2",
+      "license": "SIL OFL 1.1",
+      "css_sha256": "73b0a2335e55967ac67a8425c63b9992046f5cb9cb862110c3a5848ebe19a8dc",
+      "slice_count": 101,
+      "total_bytes": 6030988,
+      "tree_sha256": "fc8ff7dd60612a56377d5bfceaac55c9ea544195335af3a9100c5521ae7fa274"
     }
   }
 }

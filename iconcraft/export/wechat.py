@@ -1,0 +1,562 @@
+"""WeChat Official Account (公众号) HTML normalizer: CSS var/color-mix evaluation & style inliner."""
+from __future__ import annotations
+
+import html as html_mod
+from html.parser import HTMLParser
+import re
+from typing import Any
+
+from ..tokens.color import hex_to_srgb
+from ..tokens.system import ThemeTokens, get_theme
+
+_STYLE_RE = re.compile(r"<style\b[^>]*>(.*?)</style>", re.I | re.S)
+_SCRIPT_RE = re.compile(r"<script\b[^>]*>.*?</script>", re.I | re.S)
+_VAR_DECL_RE = re.compile(r"(--[a-zA-Z0-9_-]+)\s*:\s*([^;{}]+)")
+
+_VOID_TAGS = frozenset({"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"})
+_RAW_PASSTHROUGH_TAGS = frozenset({"svg"})
+
+_SYSTEM_FONT_CATCHALL = "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif"
+_SYSTEM_SERIF_CATCHALL = "Georgia, 'Songti SC', 'Noto Serif CJK SC', serif"
+_SYSTEM_MONO_CATCHALL = "Menlo, Consolas, 'Liberation Mono', monospace"
+
+
+def _seed_theme_vars(t: ThemeTokens) -> dict[str, str]:
+    return {
+        "--canvas-bg": t.canvas_bg,
+        "--surface-bg": t.surface_bg,
+        "--surface-elevated": t.surface_elevated,
+        "--surface-tinted": t.surface_tinted,
+        "--surface-glass": t.surface_glass,
+        "--ink-primary": t.ink_primary,
+        "--ink-secondary": t.ink_secondary,
+        "--ink-muted": t.ink_muted,
+        "--ink-muted-canvas": t.ink_muted_on_canvas,
+        "--ink-on-accent": t.ink_on_accent,
+        "--brand-primary": t.brand_primary,
+        "--brand-secondary": t.brand_secondary,
+        "--accent-highlight": t.accent_highlight,
+        "--semantic-positive": t.semantic_positive,
+        "--semantic-warning": t.semantic_warning,
+        "--semantic-danger": t.semantic_danger,
+        "--semantic-info": t.semantic_info,
+        "--border-hairline": t.border_hairline,
+        "--border-strong": t.border_strong,
+        "--border-highlight-top": t.border_highlight_top,
+        "--shadow-card": t.shadow_card,
+        "--shadow-badge": t.shadow_badge,
+        "--radius-card": f"{t.radius_card}px",
+        "--radius-pill": f"{t.radius_pill}px",
+        "--font-display": t.font_display,
+        "--font-heading": t.font_heading or t.font_display,
+        "--font-body": t.font_body,
+        "--font-mono-num": t.font_mono_num,
+        "--size-body": f"{t.type_scale.get('body', 15)}px",
+        "--line-height-body": str(t.line_height_body if hasattr(t, "line_height_body") else 1.7),
+        "--tracking-eyebrow": t.tracking_eyebrow,
+        "--tracking-display": t.tracking_display,
+    }
+
+
+def _split_top_level(text: str, sep: str = ",") -> list[str]:
+    parts: list[str] = []
+    depth = 0
+    quote: str | None = None
+    start = 0
+    for idx, ch in enumerate(text):
+        if quote:
+            if ch == quote and (idx == 0 or text[idx - 1] != "\\"):
+                quote = None
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+        elif ch == sep and depth == 0:
+            parts.append(text[start:idx].strip())
+            start = idx + 1
+    tail = text[start:].strip()
+    if tail or parts:
+        parts.append(tail)
+    return parts
+
+
+def _find_matching_paren(s: str, open_idx: int) -> int:
+    depth = 0
+    quote: str | None = None
+    for i in range(open_idx, len(s)):
+        ch = s[i]
+        if quote:
+            if ch == quote and (i == 0 or s[i - 1] != "\\"):
+                quote = None
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+    return -1
+
+
+def _resolve_vars(value: str, vars_map: dict[str, str]) -> str:
+    cur = value
+    for _ in range(8):
+        idx = cur.find("var(")
+        if idx < 0:
+            break
+        out: list[str] = []
+        pos = 0
+        changed = False
+        while True:
+            hit = cur.find("var(", pos)
+            if hit < 0:
+                out.append(cur[pos:])
+                break
+            out.append(cur[pos:hit])
+            end = _find_matching_paren(cur, hit + 3)
+            if end < 0:
+                out.append(cur[hit:])
+                break
+            inner = cur[hit + 4 : end].strip()
+            parts = _split_top_level(inner, ",")
+            var_name = parts[0].strip() if parts else ""
+            fallback = parts[1].strip() if len(parts) > 1 else ""
+            repl = vars_map.get(var_name, fallback)
+            if repl and repl != cur[hit : end + 1]:
+                changed = True
+            out.append(repl)
+            pos = end + 1
+        new_cur = "".join(out)
+        if not changed and new_cur == cur:
+            break
+        cur = new_cur
+    return cur
+
+
+def _parse_rgba(token: str) -> tuple[int, int, int, float] | None:
+    s = token.strip().lower()
+    if s == "transparent":
+        return (0, 0, 0, 0.0)
+    if s.startswith("#"):
+        h = s[1:]
+        if len(h) == 3:
+            r, g, b = int(h[0] * 2, 16), int(h[1] * 2, 16), int(h[2] * 2, 16)
+            return (r, g, b, 1.0)
+        if len(h) == 6:
+            r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+            return (r, g, b, 1.0)
+        if len(h) == 8:
+            r, g, b, a = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), int(h[6:8], 16) / 255.0
+            return (r, g, b, a)
+        return None
+    m = re.fullmatch(r"rgba?\(\s*([^)]+)\)", s)
+    if m:
+        parts = [p.strip() for p in m.group(1).replace("/", ",").split(",") if p.strip()]
+        if len(parts) >= 3:
+            try:
+                r = int(round(float(parts[0])))
+                g = int(round(float(parts[1])))
+                b = int(round(float(parts[2])))
+                a = float(parts[3].rstrip("%")) / 100.0 if len(parts) > 3 and "%" in parts[3] else (float(parts[3]) if len(parts) > 3 else 1.0)
+                return (max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b)), max(0.0, min(1.0, a)))
+            except ValueError:
+                return None
+    return None
+
+
+def _parse_mix_component(part: str) -> tuple[str, float | None]:
+    tokens = part.strip().rsplit(" ", 1)
+    if len(tokens) == 2 and tokens[1].endswith("%"):
+        try:
+            return tokens[0].strip(), float(tokens[1][:-1]) / 100.0
+        except ValueError:
+            pass
+    return part.strip(), None
+
+
+def _eval_color_mix(value: str) -> str:
+    cur = value
+    for _ in range(5):
+        hit = cur.lower().find("color-mix(")
+        if hit < 0:
+            break
+        end = _find_matching_paren(cur, hit + 9)
+        if end < 0:
+            break
+        inner = cur[hit + 10 : end]
+        args = _split_top_level(inner, ",")
+        if len(args) < 3:
+            break
+        c1_str, p1 = _parse_mix_component(args[1])
+        c2_str, p2 = _parse_mix_component(args[2])
+        rgba1 = _parse_rgba(c1_str)
+        rgba2 = _parse_rgba(c2_str)
+        if rgba1 is None or rgba2 is None:
+            break
+        if p1 is None and p2 is None:
+            w1, w2 = 0.5, 0.5
+        elif p1 is not None and p2 is None:
+            w1, w2 = p1, max(0.0, 1.0 - p1)
+        elif p2 is not None and p1 is None:
+            w2, w1 = p2, max(0.0, 1.0 - p2)
+        else:
+            tot = max(p1 + p2, 1e-6)
+            w1, w2 = p1 / tot, p2 / tot
+
+        a_out = rgba1[3] * w1 + rgba2[3] * w2
+        if rgba1[3] == 0 and rgba2[3] > 0:
+            r, g, b = rgba2[0], rgba2[1], rgba2[2]
+        elif rgba2[3] == 0 and rgba1[3] > 0:
+            r, g, b = rgba1[0], rgba1[1], rgba1[2]
+        elif a_out <= 1e-6:
+            r, g, b = 0, 0, 0
+        else:
+            r = int(round((rgba1[0] * rgba1[3] * w1 + rgba2[0] * rgba2[3] * w2) / a_out))
+            g = int(round((rgba1[1] * rgba1[3] * w1 + rgba2[1] * rgba2[3] * w2) / a_out))
+            b = int(round((rgba1[2] * rgba1[3] * w1 + rgba2[2] * rgba2[3] * w2) / a_out))
+        r, g, b = max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b))
+        if a_out >= 0.995:
+            rep = f"#{r:02x}{g:02x}{b:02x}"
+        else:
+            rep = f"rgba({r}, {g}, {b}, {a_out:.3f}".rstrip("0").rstrip(".") + ")"
+        cur = cur[:hit] + rep + cur[end + 1 :]
+    return cur
+
+
+def _sanitize_font_value(val: str) -> str:
+    if "IC-" not in val:
+        return val
+    low = val.lower()
+    if "mono" in low or "jetbrains" in low:
+        return _SYSTEM_MONO_CATCHALL
+    if "serif" in low or "hwmct" in low or "fangsong" in low or "wenkai" in low or "xiaowei" in low:
+        return _SYSTEM_SERIF_CATCHALL
+    return _SYSTEM_FONT_CATCHALL
+
+
+def _eval_prop_value(prop: str, val: str, vars_map: dict[str, str]) -> str:
+    v = _resolve_vars(val, vars_map)
+    v = _eval_color_mix(v)
+    if prop == "font-family":
+        v = _sanitize_font_value(v)
+    return v.strip()
+
+
+def _strip_at_blocks(css_text: str) -> str:
+    """Remove @font-face, @keyframes, @media, @supports, @page blocks cleanly."""
+    out: list[str] = []
+    i = 0
+    n = len(css_text)
+    while i < n:
+        if css_text[i] == "@":
+            brace = css_text.find("{", i)
+            semi = css_text.find(";", i)
+            if semi != -1 and (brace == -1 or semi < brace):
+                i = semi + 1
+                continue
+            if brace != -1:
+                depth = 1
+                j = brace + 1
+                while j < n and depth > 0:
+                    if css_text[j] == "{":
+                        depth += 1
+                    elif css_text[j] == "}":
+                        depth -= 1
+                    j += 1
+                i = j
+                continue
+        out.append(css_text[i])
+        i += 1
+    return "".join(out)
+
+
+def _selector_specificity(sel: str) -> tuple[int, int, int] | None:
+    if any(bad in sel for bad in (":hover", "::before", "::after", "::marker", ":focus", ":active", "[")):
+        if "[data-" not in sel:
+            return None
+    if "::" in sel or ":hover" in sel or ":focus" in sel:
+        return None
+    ids = len(re.findall(r"#[a-zA-Z0-9_-]+", sel))
+    classes = len(re.findall(r"\.[a-zA-Z0-9_-]+", sel)) + len(re.findall(r"\[[^\]]+\]", sel))
+    tags = len(re.findall(r"(?<![.#a-zA-Z0-9_-])[a-zA-Z][a-zA-Z0-9_-]*", sel))
+    return (ids, classes, tags)
+
+
+def _match_simple(sel: str, node: tuple[str, set[str], dict[str, str]]) -> bool:
+    tag, cls_set, attrs = node
+    # Extract classes
+    req_classes = re.findall(r"\.([a-zA-Z0-9_-]+)", sel)
+    if any(c not in cls_set for c in req_classes):
+        return False
+    req_id = re.findall(r"#([a-zA-Z0-9_-]+)", sel)
+    if req_id and attrs.get("id") != req_id[0]:
+        return False
+    base = re.sub(r"[.#][a-zA-Z0-9_-]+|\[[^\]]+\]|:[a-zA-Z0-9_-]+(?:\([^)]*\))?", "", sel).strip()
+    if base and base != "*" and base.lower() != tag.lower():
+        return False
+    return True
+
+
+def _match_selector(sel: str, stack: list[tuple[str, set[str], dict[str, str]]]) -> bool:
+    if not stack:
+        return False
+    # Support '>' direct child and ' ' descendant
+    norm = re.sub(r"\s*>\s*", " > ", sel.strip())
+    tokens = norm.split()
+    if not tokens:
+        return False
+    # Rightmost simple selector must match current element (stack[-1])
+    if tokens[-1] == ">" or not _match_simple(tokens[-1], stack[-1]):
+        return False
+    tok_i = len(tokens) - 2
+    anc_i = len(stack) - 2
+    while tok_i >= 0:
+        if tokens[tok_i] == ">":
+            tok_i -= 1
+            if tok_i < 0 or anc_i < 0:
+                return False
+            if not _match_simple(tokens[tok_i], stack[anc_i]):
+                return False
+            anc_i -= 1
+            tok_i -= 1
+        else:
+            found = False
+            while anc_i >= 0:
+                if _match_simple(tokens[tok_i], stack[anc_i]):
+                    found = True
+                    anc_i -= 1
+                    break
+                anc_i -= 1
+            if not found:
+                return False
+            tok_i -= 1
+    return True
+
+
+def _parse_decls(block: str) -> list[tuple[str, str]]:
+    decls: list[tuple[str, str]] = []
+    for item in block.split(";"):
+        item = item.strip()
+        if not item or ":" not in item:
+            continue
+        k, v = item.split(":", 1)
+        k = k.strip().lower()
+        v = v.strip()
+        if k.startswith("--"):
+            continue
+        # Strip !important for clean inline serialization
+        v = re.sub(r"\s*!important\s*$", "", v, flags=re.I)
+        if k and v:
+            decls.append((k, v))
+    return decls
+
+
+def _extract_css_rules_and_vars(
+    styles: list[str],
+    base_theme: ThemeTokens,
+) -> tuple[dict[str, str], list[tuple[str, tuple[int, int, int], int, list[tuple[str, str]]]]]:
+    vars_map = _seed_theme_vars(base_theme)
+    raw_all = "\n".join(styles)
+    for m in _VAR_DECL_RE.finditer(raw_all):
+        k, v = m.group(1).strip(), m.group(2).strip()
+        vars_map[k] = v
+    # Multi-pass resolve vars in vars_map itself
+    for _ in range(4):
+        for k, v in list(vars_map.items()):
+            vars_map[k] = _eval_color_mix(_resolve_vars(v, vars_map))
+
+    stripped = _strip_at_blocks(raw_all)
+    stripped = re.sub(r"/\*.*?\*/", "", stripped, flags=re.S)
+    rules: list[tuple[str, tuple[int, int, int], int, list[tuple[str, str]]]] = []
+    order = 0
+    for m in re.finditer(r"([^{}]+)\{([^}]*)\}", stripped):
+        sel_group = m.group(1).strip()
+        body = m.group(2).strip()
+        if not body or ":root" in sel_group:
+            continue
+        decls = _parse_decls(body)
+        if not decls:
+            continue
+        for sel in sel_group.split(","):
+            s = sel.strip()
+            if not s:
+                continue
+            spec = _selector_specificity(s)
+            if spec is not None:
+                order += 1
+                rules.append((s, spec, order, decls))
+    return vars_map, rules
+
+
+class _WeChatHTMLInliner(HTMLParser):
+    def __init__(self, vars_map: dict[str, str], rules: list[Any]) -> None:
+        super().__init__(convert_charrefs=False)
+        self.vars_map = vars_map
+        self.rules = rules
+        self.out: list[str] = []
+        self.stack: list[tuple[str, set[str], dict[str, str]]] = []
+        self.skip_depth = 0
+        self.svg_depth = 0
+        self.in_body = False
+        self.has_body_tag = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        low = tag.lower()
+        if low in ("meta", "link", "base"):
+            return
+        if low in ("head", "style", "script", "title"):
+            self.skip_depth += 1
+            return
+        if self.skip_depth > 0:
+            return
+        if low == "body":
+            self.has_body_tag = True
+            self.in_body = True
+            return
+        if low in ("html",):
+            return
+
+        if self.svg_depth > 0 or low in _RAW_PASSTHROUGH_TAGS:
+            self.svg_depth += 1
+            attr_str = self._format_raw_attrs(attrs)
+            self.out.append(f"<{tag}{attr_str}>")
+            return
+
+        attr_map = {k: ("" if v is None else v) for k, v in attrs}
+        cls_set = set(attr_map.get("class", "").split())
+        self.stack.append((low, cls_set, attr_map))
+
+        # Collect matched rule declarations sorted by (specificity, source order)
+        matched = []
+        for sel, spec, order, decls in self.rules:
+            if _match_selector(sel, self.stack):
+                matched.append((spec, order, decls))
+        matched.sort(key=lambda item: (item[0], item[1]))
+
+        merged: dict[str, str] = {}
+        for _, _, decls in matched:
+            for k, v in decls:
+                merged[k] = _eval_prop_value(k, v, self.vars_map)
+
+        # Inline styles on the element override stylesheet rules
+        if attr_map.get("style"):
+            for k, v in _parse_decls(attr_map["style"]):
+                merged[k] = _eval_prop_value(k, v, self.vars_map)
+
+        # Remove properties WeChat drops cleanly or keep valid evaluated CSS
+        style_str = ";".join(f"{k}:{v}" for k, v in merged.items() if v)
+        new_attrs: list[str] = []
+        for k, v in attrs:
+            if k.lower() in ("style", "class"):
+                continue
+            if v is None:
+                new_attrs.append(f" {k}")
+            else:
+                new_attrs.append(f' {k}="{html_mod.escape(v, quote=True)}"')
+        if style_str:
+            # Single quotes safe inside double-quoted style="..."
+            safe_style = style_str.replace('"', "'")
+            new_attrs.append(f' style="{html_mod.escape(safe_style, quote=False)}"')
+        self.out.append(f"<{tag}{''.join(new_attrs)}>")
+        if low in _VOID_TAGS:
+            self.stack.pop()
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        low = tag.lower()
+        if low in ("meta", "link", "base"):
+            return
+        if self.skip_depth > 0:
+            return
+        if self.svg_depth > 0 or low in _RAW_PASSTHROUGH_TAGS:
+            attr_str = self._format_raw_attrs(attrs)
+            self.out.append(f"<{tag}{attr_str}/>")
+            return
+        self.handle_starttag(tag, attrs)
+        if self.stack and self.stack[-1][0] == low:
+            self.stack.pop()
+            if low not in _VOID_TAGS:
+                self.out.append(f"</{tag}>")
+
+    def handle_endtag(self, tag: str) -> None:
+        low = tag.lower()
+        if low in ("meta", "link", "base"):
+            return
+        if low in ("head", "style", "script", "title"):
+            if self.skip_depth > 0:
+                self.skip_depth -= 1
+            return
+        if self.skip_depth > 0:
+            return
+        if low in ("html", "body"):
+            return
+        if self.svg_depth > 0:
+            self.out.append(f"</{tag}>")
+            self.svg_depth -= 1
+            return
+        if low in _VOID_TAGS:
+            return
+        if self.stack and self.stack[-1][0] == low:
+            self.stack.pop()
+        self.out.append(f"</{tag}>")
+
+    def handle_data(self, data: str) -> None:
+        if self.skip_depth > 0:
+            return
+        self.out.append(data)
+
+    def handle_entityref(self, name: str) -> None:
+        if self.skip_depth == 0:
+            self.out.append(f"&{name};")
+
+    def handle_charref(self, name: str) -> None:
+        if self.skip_depth == 0:
+            self.out.append(f"&#{name};")
+
+    def _format_raw_attrs(self, attrs: list[tuple[str, str | None]]) -> str:
+        parts: list[str] = []
+        for k, v in attrs:
+            if v is None:
+                parts.append(f" {k}")
+            else:
+                resolved = _eval_color_mix(_resolve_vars(v, self.vars_map)) if ("var(" in v or "color-mix(" in v.lower()) else v
+                parts.append(f' {k}="{html_mod.escape(resolved, quote=True)}"')
+        return "".join(parts)
+
+
+def build_wechat_html(
+    html: str,
+    *,
+    theme: str | ThemeTokens | None = None,
+    max_width: int = 780,
+) -> str:
+    """Inline all CSS tokens, variables, and color-mix calls into WeChat-compatible inline style HTML."""
+    detected = theme
+    if detected is None:
+        m = re.search(r'<style\s+data-ic-bundle="([^"]+)"', html, re.I)
+        detected = m.group(1) if m else "apple-minimal"
+    t = detected if isinstance(detected, ThemeTokens) else get_theme(detected)
+
+    styles = _STYLE_RE.findall(html)
+    vars_map, rules = _extract_css_rules_and_vars(styles, t)
+
+    cleaned_input = _SCRIPT_RE.sub("", html)
+    parser = _WeChatHTMLInliner(vars_map, rules)
+    parser.feed(cleaned_input)
+    parser.close()
+
+    inner = "".join(parser.out).strip()
+    root_style = (
+        f"max-width:{max_width}px;margin:0 auto;padding:24px 20px;"
+        f"background:{t.canvas_bg};color:{t.ink_primary};"
+        f"font-family:{_SYSTEM_FONT_CATCHALL};font-size:15px;line-height:1.7;"
+        "box-sizing:border-box;"
+    )
+    return f'<section data-ic-wechat="1" style="{root_style}">\n{inner}\n</section>\n'
+
+
+__all__ = ["build_wechat_html"]

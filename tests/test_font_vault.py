@@ -1,4 +1,4 @@
-"""Stage 1 verification: 15 bundled Chinese/Latin font packs, 9 Typography Modes, offline @font-face loading, and OS/user discovery."""
+"""Stage 1 & Stage 4 verification: 17 bundled Chinese/Latin font packs (with variable Noto Sans/Serif SC & Bold WenKai), 9 Typography Modes, offline @font-face loading, and OS/user discovery."""
 from importlib.util import find_spec
 import os
 from pathlib import Path
@@ -21,12 +21,24 @@ class FontVaultTests(unittest.TestCase):
     def setUpClass(cls):
         cls.vault = get_vault()
 
-    def test_all_15_fonts_locked_and_strictly_offline(self):
-        self.assertEqual(len(self.vault.fonts), 15)
+    def test_all_17_fonts_locked_and_strictly_offline(self):
+        self.assertEqual(len(self.vault.fonts), 17)
         self.assertEqual(len(self.vault.categories), 9)
         self.assertEqual(len(self.vault.modes), 9)
         verified = self.vault.verify_all()
-        self.assertEqual(verified["locked_fonts"], 15)
+        self.assertEqual(verified["locked_fonts"], 17)
+        self.assertGreaterEqual(verified["locked_files"], 32)
+
+        # Stage 4 multi-weight CJK variable & bold guarantees
+        noto_sans = self.vault.fonts["noto-sans-sc"]
+        self.assertTrue(noto_sans["variable"])
+        self.assertEqual(noto_sans["weight_range"], "100 900")
+        noto_serif = self.vault.fonts["noto-serif-sc"]
+        self.assertTrue(noto_serif["variable"])
+        self.assertEqual(noto_serif["weight_range"], "200 900")
+        wenkai = self.vault.fonts["lxgw-wenkai"]
+        self.assertIn(400, wenkai["weights"])
+        self.assertIn(700, wenkai["weights"])
 
         for fid, meta in self.vault.fonts.items():
             fdir = DESIGN_SYSTEM / "fonts" / fid
@@ -56,6 +68,12 @@ class FontVaultTests(unittest.TestCase):
             self.assertIn("file://", css_out)
             self.assertNotIn("url('./", css_out)
 
+        # Verify Stage 4 updated mode defaults bind multi-weight Noto SC families
+        self.assertIn("IC-noto-sans-sc", self.vault.resolve_mode("modern-tech").body_stack)
+        self.assertIn("IC-noto-serif-sc", self.vault.resolve_mode("executive-consult").heading_stack)
+        self.assertIn("IC-noto-sans-sc", self.vault.resolve_mode("gov-official").heading_stack)
+        self.assertIn("IC-noto-serif-sc", self.vault.resolve_mode("magazine-vintage").heading_stack)
+
         # Override display slot with category or explicit ID
         custom_spec = self.vault.resolve_mode("modern-tech", display_font="weibei-monument", body_font="zhuque-fangsong")
         self.assertIn("IC-canger-bangshu", custom_spec.display_stack)
@@ -79,13 +97,13 @@ class FontVaultTests(unittest.TestCase):
             self.assertIn(dummy.resolve().as_uri(), user_css)
 
     @unittest.skipUnless(find_spec("playwright"), "playwright optional")
-    def test_all_15_fonts_load_offline_in_chromium(self):
+    def test_all_17_fonts_load_offline_in_chromium(self):
         if not os.environ.get("ICONCRAFT_BROWSER_TEST_CHILD"):
             env = dict(os.environ, ICONCRAFT_BROWSER_TEST_CHILD="1")
             subprocess.run(
                 [
                     sys.executable, "-m", "unittest",
-                    "tests.test_font_vault.FontVaultTests.test_all_15_fonts_load_offline_in_chromium",
+                    "tests.test_font_vault.FontVaultTests.test_all_17_fonts_load_offline_in_chromium",
                 ],
                 cwd=ROOT,
                 env=env,
@@ -105,13 +123,24 @@ class FontVaultTests(unittest.TestCase):
             f'{self.vault.fonts[fid]["display_name_zh"]} · 华夏山河 2026 Design OS</p>'
             for fid in all_ids
         )
-        html = f"<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'><style>{font_css}</style></head><body>{samples}</body></html>"
+        # Also verify variable & bold Chinese weights explicitly load
+        weight_samples = "\n".join([
+            '<p style="font-family:\'IC-noto-sans-sc\', sans-serif; font-weight:300;">思源细体 300</p>',
+            '<p style="font-family:\'IC-noto-sans-sc\', sans-serif; font-weight:700;">思源粗体 700</p>',
+            '<p style="font-family:\'IC-noto-sans-sc\', sans-serif; font-weight:900;">思源特粗 900</p>',
+            '<p style="font-family:\'IC-noto-serif-sc\', serif; font-weight:700;">思源宋粗体 700</p>',
+            '<p style="font-family:\'IC-lxgw-wenkai\', serif; font-weight:700;">文楷加粗 700</p>',
+        ])
+        html = (
+            "<!doctype html><html lang='zh-CN'><head><meta charset='utf-8'>"
+            f"<style>{font_css}</style></head><body>{samples}{weight_samples}</body></html>"
+        )
 
         with tempfile.TemporaryDirectory() as tmp:
             page_path = Path(tmp) / "fonts.html"
             page_path.write_text(html, encoding="utf8")
 
-            kind, executable = detect_browser()
+            _kind, executable = detect_browser()
             blocked = []
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(
@@ -125,21 +154,32 @@ class FontVaultTests(unittest.TestCase):
                     lambda r: r.continue_() if r.request.url.startswith(("file://", "data:")) else (blocked.append(r.request.url), r.abort()),
                 )
                 page.goto(page_path.as_uri(), wait_until="load")
-                loaded_families = page.evaluate(
+                font_report = page.evaluate(
                     """async () => {
                         await document.fonts.ready;
                         const loaded = new Set();
+                        const weightsByFamily = {};
                         for (const f of document.fonts) {
                             if (f.status === 'loaded') {
-                                loaded.add(f.family.replace(/^['"]|['"]$/g, ''));
+                                const fam = f.family.replace(/^['"]|['"]$/g, '');
+                                loaded.add(fam);
+                                if (!weightsByFamily[fam]) weightsByFamily[fam] = new Set();
+                                weightsByFamily[fam].add(String(f.weight));
                             }
                         }
-                        return Array.from(loaded);
+                        return {
+                            loadedFamilies: Array.from(loaded),
+                            wenkaiWeights: Array.from(weightsByFamily['IC-lxgw-wenkai'] || []),
+                            notoSansWeights: Array.from(weightsByFamily['IC-noto-sans-sc'] || []),
+                        };
                     }"""
                 )
                 browser.close()
 
             self.assertEqual(blocked, [])
+            loaded_families = font_report["loadedFamilies"]
             for fid in all_ids:
                 fam = self.vault.fonts[fid]["css_family"]
                 self.assertIn(fam, loaded_families, f"Font failed to load offline: {fam}")
+            self.assertIn("700", font_report["wenkaiWeights"])
+            self.assertTrue(any("100 900" in w for w in font_report["notoSansWeights"]))

@@ -26,11 +26,15 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: python -S -m iconcraft doctor
+      - run: |
+          python -S -m iconcraft doctor > /tmp/doctor.json
+          python -S -c "import json; d = json.load(open('/tmp/doctor.json'))['design_system']; assert d['fonts']==17 and d['charts']==7 and d['export_presets']==7 and d['lint_rules']==16, d"
       - run: python -S -m unittest discover -s tests -v
       - run: python tools/offline_check.py
       - run: python -S -m iconcraft catalog search wave
+      - run: python -S -m iconcraft catalog charts --preview funnel --theme consulting-pro > /tmp/funnel.svg
       - run: python -S -m iconcraft bundle --theme weibei-ink --components ui/card display/stamp-title --format head-html > /tmp/head.html
-      - run: python -S -m iconcraft lint /tmp/head.html
+      - run: python -S -m iconcraft lint /tmp/head.html --strict
+      - run: python -S -m iconcraft lint /tmp/funnel.svg --strict
       - run: python -S -m iconcraft diagram examples/diagram_flowchart.mmd --out /tmp/flow
       - run: python -S -m iconcraft kit --icons lucide/cpu lucide/layers --theme consulting-pro --style tinted-squircle --out /tmp/kit

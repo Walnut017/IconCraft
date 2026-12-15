@@ -77,6 +77,12 @@ def _register_catalog(subs, recipes: tuple[str, ...], font_modes: tuple[str, ...
     p_comp.add_argument("--category", choices=("container", "typography", "display", "editorial"), default=None)
     p_comp.add_argument("--source", default=None, help="Component ID to dump template, slots, and required CSS layer snippet")
 
+    p_charts = cat_subs.add_parser("charts", help="List 7 offline vector charts or emit a themed SVG preview")
+    p_charts.add_argument("--preview", choices=("bar", "line", "donut", "gauge", "radar", "heatmap", "funnel"), default=None)
+    p_charts.add_argument("--theme", choices=recipes, default="apple-minimal")
+
+    cat_subs.add_parser("presets", help="List 7 multi-medium export canvas presets")
+
 
 def run():
     from . import assets
@@ -115,10 +121,26 @@ def run():
     p_bundle.add_argument("--inline-vendor", action="store_true")
     p_bundle.add_argument("--format", choices=("json", "head-html"), default="json")
 
-    p_lint = subs.add_parser("lint", help="Lint HTML/SVG outputs against IconCraft IC001-IC012 design system rules")
+    p_export = subs.add_parser("export", help="Compile PageSpec/DeckSpec JSON or HTML into multi-medium offline artifacts")
+    p_export.add_argument("source", type=Path, help="Input .json spec or .html file")
+    p_export.add_argument("--out", type=Path, required=True, help="Output directory")
+    p_export.add_argument(
+        "--formats",
+        nargs="+",
+        choices=("html", "portable-html", "wechat-html", "png", "pdf", "pptx"),
+        default=("html", "png"),
+        help="Target output media formats",
+    )
+    p_export.add_argument("--preset", default=None, help="Canvas preset override (e.g. slide-16x9, social-3x4, wechat-article)")
+    p_export.add_argument("--theme", choices=recipes, default=None, help="Theme override")
+    p_export.add_argument("--font-mode", choices=font_modes, default=None, help="Typography mode override")
+    p_export.add_argument("--scale", type=int, choices=(2, 3), default=None, help="Raster DPI scale (2 or 3)")
+
+    p_lint = subs.add_parser("lint", help="Lint HTML/SVG outputs against IconCraft IC001-IC012 + browser IC101-IC104 rules")
     p_lint.add_argument("target", type=Path, help="HTML/SVG file or directory to inspect")
     p_lint.add_argument("--strict", action="store_true", help="Treat warnings as failures")
-    p_lint.add_argument("--browser", action="store_true", help="Also run offline Chromium overflow/network/JS audit")
+    p_lint.add_argument("--browser", action="store_true", help="Also run offline Chromium IC101-IC104 visual/overflow/network audit")
+    p_lint.add_argument("--theme", choices=recipes, default=None, help="Explicit theme for IC104 whitespace/accent budget check")
     p_lint.add_argument("--format", choices=("json", "text"), default="text")
 
     imp = subs.add_parser("import-svg", help="Validate and import a local SVG into ~/.iconcraft/custom")
@@ -167,6 +189,8 @@ def run():
                 "open_color_hues": len(scales_info["open_color_hues"]),
                 "open_props_groups": len([k for k in op if k != "_meta"]),
                 "shapes": summary["shapes"],
+                "charts": summary["charts"],
+                "export_presets": summary["export_presets"],
                 "components": summary["components"],
                 "css_layers": summary["css_layers"],
                 "lint_rules": summary["lint_rules"],
@@ -283,6 +307,34 @@ def run():
                 meta["css"] = load_component_css(meta.get("css_layers", ("ui-base",)), verify=True)
                 return meta
             return registry.list_resources("components", category=args.category)
+        if kind == "charts":
+            if args.preview:
+                from .charts import render_chart
+                samples = {
+                    "bar": {"categories": ["Q1", "Q2", "Q3", "Q4"], "values": [42, 68, 85, 96], "title": "季度营收趋势", "unit": "M"},
+                    "line": {"labels": ["1月", "2月", "3月", "4月", "5月"], "series": [{"name": "增长", "values": [18, 29, 44, 62, 85]}], "title": "月度指标趋势"},
+                    "donut": {"segments": [("研发", 45), ("市场", 25), ("运营", 20), ("其他", 10)], "title": "预算分布"},
+                    "gauge": {"value": 88.5, "label": "SLA 目标", "thresholds": [70, 85], "title": "系统可用率"},
+                    "radar": {"axes": ["性能", "安全", "扩展", "易用", "成本"], "series": [{"name": "v3.0", "values": [92, 95, 88, 90, 85]}], "title": "架构能力雷达"},
+                    "heatmap": {"x_labels": ["周一", "周二", "周三", "周四"], "y_labels": ["早", "中", "晚"], "matrix": [[18, 42, 74, 51], [35, 81, 95, 68], [22, 49, 63, 88]], "title": "活跃时段热力"},
+                    "funnel": {"stages": [("曝光", 10000), ("点击", 4200), ("试用", 1680), ("付费", 520)], "title": "转化漏斗"},
+                }
+                return render_chart(args.preview, samples[args.preview], theme=args.theme)
+            return registry.list_resources("charts")
+        if kind == "presets":
+            return registry.list_resources("presets")
+
+    if args.action == "export":
+        from .export import export_artifact
+        return export_artifact(
+            args.source,
+            args.out,
+            formats=args.formats,
+            preset=args.preset,
+            theme=args.theme,
+            font_mode=args.font_mode,
+            scale=args.scale,
+        )
 
     if args.action == "bundle":
         from .registry import get_registry
@@ -310,7 +362,7 @@ def run():
 
     if args.action == "lint":
         from .lint import lint_path
-        rep = lint_path(args.target, strict=args.strict, browser=args.browser)
+        rep = lint_path(args.target, strict=args.strict, browser=args.browser, theme=args.theme)
         if args.format == "json":
             out = rep.to_dict()
             out["status"] = "OK" if rep.ok else "REVIEW"

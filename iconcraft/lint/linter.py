@@ -7,7 +7,8 @@ import re
 from typing import Any
 
 from iconcraft.fonts.vault import get_vault
-from iconcraft.tokens.color import contrast_ratio
+from iconcraft.tokens.color import contrast_ratio, srgb_to_hex
+from iconcraft.tokens.system import RECIPES, get_theme
 
 from .rules import LINT_RULES, LintIssue, LintReport
 
@@ -355,8 +356,20 @@ def lint_html(content: str, *, filename: str = "<memory>.html", strict: bool = F
     return _build_report([issues], files_checked=1, strict=strict)
 
 
-def _browser_audit_html(files: list[Path]) -> tuple[list[LintIssue], dict[str, Any]]:
-    """Run headless offline Chromium runtime verification on rendered HTML files."""
+def _rgb_to_hex(rgb: list[float] | tuple[float, float, float]) -> str:
+    return srgb_to_hex((
+        max(0.0, min(1.0, float(rgb[0]) / 255.0)),
+        max(0.0, min(1.0, float(rgb[1]) / 255.0)),
+        max(0.0, min(1.0, float(rgb[2]) / 255.0)),
+    ))
+
+
+def _browser_audit_html(
+    files: list[Path],
+    *,
+    theme: str | None = None,
+) -> tuple[list[LintIssue], dict[str, Any]]:
+    """Run headless offline Chromium runtime verification (IC001, IC-RUNTIME, IC101-IC104) on HTML files."""
     if not find_spec("playwright"):
         return [], {"skipped": True, "reason": "playwright not installed"}
     from iconcraft.html_engine.browser import detect_browser
@@ -377,10 +390,29 @@ def _browser_audit_html(files: list[Path]) -> tuple[list[LintIssue], dict[str, A
             args=["--disable-gpu", "--no-first-run", "--host-resolver-rules=MAP * ~NOTFOUND"],
         )
         for html_file in files:
+            raw_html = html_file.read_text(encoding="utf8")
+            detected_theme = theme
+            if not detected_theme:
+                tm = re.search(r'<style\s+data-ic-bundle="([^"]+)"', raw_html, re.I)
+                detected_theme = tm.group(1) if tm else "apple-minimal"
+            if detected_theme not in RECIPES:
+                detected_theme = "apple-minimal"
+            t_obj = get_theme(detected_theme)
+
+            # Respect explicit stage canvas width when present (e.g. 1920x1080 slides)
+            vp_w, vp_h = 1440, 900
+            cm = re.search(r"\.ic-stage-canvas\s*\{[^}]*\bwidth\s*:\s*(\d+)px", raw_html)
+            if cm:
+                cw = int(cm.group(1))
+                if cw >= 1600:
+                    vp_w, vp_h = cw, 1080
+                elif 780 <= cw <= 1440:
+                    vp_w, vp_h = max(cw + 80, 1280), 960
+
             blocked: list[str] = []
             js_errors: list[str] = []
             page = browser.new_page(
-                viewport={"width": 1440, "height": 900},
+                viewport={"width": vp_w, "height": vp_h},
                 offline=True,
                 java_script_enabled=True,
             )
@@ -396,20 +428,278 @@ def _browser_audit_html(files: list[Path]) -> tuple[list[LintIssue], dict[str, A
                 """async () => {
                     await document.fonts.ready;
                     if (window.IconCraftXArrows) window.IconCraftXArrows.renderAll();
+
                     const loaded = [];
                     for (const f of document.fonts) {
                         if (f.status === 'loaded') loaded.push(f.family.replace(/^['"]|['"]$/g, ''));
                     }
+
+                    const parseColor = (str) => {
+                        if (!str || str === 'transparent') return [0, 0, 0, 0];
+                        const m = str.match(/rgba?\\(([^)]+)\\)/i);
+                        if (!m) return null;
+                        const p = m[1].replace(/\\//g, ',').split(',').map(x => parseFloat(x.trim()));
+                        if (p.length < 3 || p.slice(0, 3).some(Number.isNaN)) return null;
+                        const a = p.length >= 4 && !Number.isNaN(p[3]) ? p[3] : 1;
+                        return [p[0], p[1], p[2], a];
+                    };
+
+                    const blendOver = (top, bottom) => {
+                        const a = top[3];
+                        if (a >= 0.999) return [top[0], top[1], top[2], 1];
+                        if (a <= 0.001) return bottom;
+                        return [
+                            top[0] * a + bottom[0] * (1 - a),
+                            top[1] * a + bottom[1] * (1 - a),
+                            top[2] * a + bottom[2] * (1 - a),
+                            1
+                        ];
+                    };
+
+                    const effectiveBgAndGrad = (el) => {
+                        const layers = [];
+                        let cur = el;
+                        let gradUncertain = false;
+                        while (cur && cur.nodeType === 1) {
+                            const cs = getComputedStyle(cur);
+                            const bg = parseColor(cs.backgroundColor) || [0, 0, 0, 0];
+                            const hasLinearGrad = (
+                                cs.backgroundImage &&
+                                cs.backgroundImage.includes('linear-gradient') &&
+                                !['BODY', 'HTML'].includes(cur.tagName)
+                            );
+                            if (hasLinearGrad && bg[3] < 0.85) {
+                                gradUncertain = true;
+                            }
+                            layers.push(bg);
+                            if (bg[3] >= 0.995) break;
+                            cur = cur.parentElement;
+                        }
+                        let acc = [255, 255, 255, 1];
+                        for (let i = layers.length - 1; i >= 0; i--) {
+                            acc = blendOver(layers[i], acc);
+                        }
+                        return { rgb: [acc[0], acc[1], acc[2]], gradUncertain };
+                    };
+
+                    // IC101: collect visible text samples
+                    const contrastSamples = [];
+                    const seenPairs = new Set();
+                    if (document.body) {
+                        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                        let node;
+                        while ((node = walker.nextNode())) {
+                            const txt = (node.nodeValue || '').trim();
+                            if (!txt) continue;
+                            const el = node.parentElement;
+                            if (!el) continue;
+                            if (el.closest('svg, script, style, noscript, template')) continue;
+                            if (el.getAttribute('aria-hidden') === 'true') continue;
+                            const cs = getComputedStyle(el);
+                            if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) <= 0.05) continue;
+                            if (el.classList.contains('ic-gradient-text') || el.classList.contains('ic-aurora-text') || el.classList.contains('ic-stamp-seal-glyph')) continue;
+                            const tfc = cs.webkitTextFillColor || cs.getPropertyValue('-webkit-text-fill-color');
+                            if (tfc === 'rgba(0, 0, 0, 0)' || tfc === 'transparent') continue;
+                            const rect = el.getBoundingClientRect();
+                            if (rect.width < 2 || rect.height < 2) continue;
+                            const fg = parseColor(cs.color);
+                            if (!fg || fg[3] < 0.05) continue;
+
+                            const { rgb: bgRgb, gradUncertain } = effectiveBgAndGrad(el);
+                            if (gradUncertain) continue;
+
+                            // Alpha-composite fg over bg if translucent text
+                            const fgAlpha = fg[3];
+                            const fgEff = fgAlpha < 0.999 ? [
+                                fg[0] * fgAlpha + bgRgb[0] * (1 - fgAlpha),
+                                fg[1] * fgAlpha + bgRgb[1] * (1 - fgAlpha),
+                                fg[2] * fgAlpha + bgRgb[2] * (1 - fgAlpha),
+                            ] : [fg[0], fg[1], fg[2]];
+
+                            const fontSize = parseFloat(cs.fontSize) || 14;
+                            const fwNum = parseInt(cs.fontWeight, 10);
+                            const isBold = cs.fontWeight === 'bold' || (!Number.isNaN(fwNum) && fwNum >= 700);
+                            const key = [
+                                Math.round(fgEff[0]), Math.round(fgEff[1]), Math.round(fgEff[2]),
+                                Math.round(bgRgb[0]), Math.round(bgRgb[1]), Math.round(bgRgb[2]),
+                                Math.round(fontSize), isBold ? 1 : 0
+                            ].join(':');
+                            if (seenPairs.has(key)) continue;
+                            seenPairs.add(key);
+                            contrastSamples.push({
+                                fg: fgEff,
+                                bg: bgRgb,
+                                fontSize,
+                                isBold,
+                                text: txt.slice(0, 36),
+                            });
+                            if (contrastSamples.length >= 240) break;
+                        }
+                    }
+
+                    // IC102: horizontal viewport overflow + vertical/horizontal clipped boxes
+                    const overflow = document.documentElement.scrollWidth > window.innerWidth + 2;
+                    const clipped = [];
+                    const clipTags = 'main,section,article,div,p,h1,h2,h3,h4,li,td,th,aside';
+                    if (document.body) {
+                        for (const el of document.body.querySelectorAll(clipTags)) {
+                            if (el.closest('svg') || el.getAttribute('aria-hidden') === 'true') continue;
+                            if (el.classList.contains('ic-browser-bar') || el.classList.contains('ic-terminal-bar')) continue;
+                            const cs = getComputedStyle(el);
+                            if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+                            if (cs.textOverflow === 'ellipsis') continue;
+                            const txt = (el.innerText || '').trim();
+                            if (!txt) continue;
+                            const oyClip = cs.overflowY === 'hidden' || cs.overflowY === 'clip';
+                            const oxClip = cs.overflowX === 'hidden' || cs.overflowX === 'clip';
+                            const diffH = oyClip ? (el.scrollHeight - el.clientHeight) : 0;
+                            const diffW = oxClip ? (el.scrollWidth - el.clientWidth) : 0;
+                            if ((oyClip && el.clientHeight > 6 && diffH > 6) || (oxClip && el.clientWidth > 6 && diffW > 6)) {
+                                clipped.push({
+                                    tag: el.tagName.toLowerCase(),
+                                    cls: (el.className || '').toString().slice(0, 40),
+                                    diffH: Math.round(diffH),
+                                    diffW: Math.round(diffW),
+                                    text: txt.slice(0, 36),
+                                });
+                                if (clipped.length >= 10) break;
+                            }
+                        }
+                    }
+
+                    // IC103: non-overlay in-flow sibling collision check
+                    const collisions = [];
+                    if (document.body) {
+                        const containers = document.body.querySelectorAll('body,main,section,article,div,header,footer,ul,ol');
+                        for (const parent of containers) {
+                            if (parent.closest('svg')) continue;
+                            const kids = Array.from(parent.children).filter(ch => {
+                                if (['SCRIPT', 'STYLE', 'SVG'].includes(ch.tagName) && ch.hasAttribute('data-ic-shape')) return false;
+                                if (ch.getAttribute('aria-hidden') === 'true') return false;
+                                if (ch.classList.contains('ic-xarrow-layer') || ch.hasAttribute('data-ic-xarrows-layer')) return false;
+                                const cs = getComputedStyle(ch);
+                                if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+                                if (cs.position === 'absolute' || cs.position === 'fixed') return false;
+                                if (cs.pointerEvents === 'none') return false;
+                                if (parseFloat(cs.marginTop) < -1 || parseFloat(cs.marginBottom) < -1 ||
+                                    parseFloat(cs.marginLeft) < -1 || parseFloat(cs.marginRight) < -1) return false;
+                                const r = ch.getBoundingClientRect();
+                                return r.width > 6 && r.height > 6;
+                            });
+                            for (let i = 0; i < kids.length; i++) {
+                                const r1 = kids[i].getBoundingClientRect();
+                                for (let j = i + 1; j < kids.length; j++) {
+                                    const r2 = kids[j].getBoundingClientRect();
+                                    const ox = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left);
+                                    const oy = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top);
+                                    if (ox > 6 && oy > 6 && (ox * oy) > 100) {
+                                        collisions.push({
+                                            parent: parent.tagName.toLowerCase() + (parent.className ? '.' + parent.className.toString().split(' ')[0] : ''),
+                                            a: kids[i].tagName.toLowerCase() + (kids[i].className ? '.' + kids[i].className.toString().split(' ')[0] : ''),
+                                            b: kids[j].tagName.toLowerCase() + (kids[j].className ? '.' + kids[j].className.toString().split(' ')[0] : ''),
+                                            overlapPx: [Math.round(ox), Math.round(oy)],
+                                        });
+                                        if (collisions.length >= 8) break;
+                                    }
+                                }
+                                if (collisions.length >= 8) break;
+                            }
+                            if (collisions.length >= 8) break;
+                        }
+                    }
+
+                    // IC104: whitespace ratio & accent fill budget on a deterministic 48x36 grid
+                    let whitespaceRatio = 1.0;
+                    let accentAreaRatio = 0.0;
+                    if (document.body) {
+                        const docW = Math.max(window.innerWidth, document.documentElement.scrollWidth, 1);
+                        const docH = Math.max(window.innerHeight, document.documentElement.scrollHeight, 1);
+                        const scrollY0 = window.scrollY || 0;
+
+                        const contentSel = [
+                            'svg', 'img', 'table', 'pre',
+                            '.ic-card', '.ic-magic-card', '.ic-bento-card', '.ic-metric-card',
+                            '.ic-alert', '.ic-callout', '.ic-terminal', '.ic-browser-frame',
+                            '.ic-comparison', '.ic-timeline', '.ic-gov-redhead', '.ic-chart-frame',
+                            'h1', 'h2', 'h3', 'p'
+                        ].join(',');
+
+                        const contentBoxes = [];
+                        for (const el of document.body.querySelectorAll(contentSel)) {
+                            if (el.closest('svg') && el.tagName !== 'svg') continue;
+                            if (el.classList.contains('ic-stage-canvas') || el.classList.contains('ic-stage-body')) continue;
+                            const cs = getComputedStyle(el);
+                            if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+                            const r = el.getBoundingClientRect();
+                            if (r.width < 8 || r.height < 8) continue;
+                            // Skip full-viewport wrapping containers that span > 95% width AND > 80% docH
+                            if (r.width > docW * 0.95 && r.height > docH * 0.80) continue;
+                            contentBoxes.push([r.left, r.top + scrollY0, r.right, r.bottom + scrollY0]);
+                        }
+
+                        const accentBoxes = [];
+                        for (const el of document.body.querySelectorAll('*')) {
+                            if (['HTML', 'BODY'].includes(el.tagName) || el.closest('svg')) continue;
+                            if (el.classList.contains('ic-stage-canvas') || el.classList.contains('ic-stage-body')) continue;
+                            const cs = getComputedStyle(el);
+                            if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+                            const bg = parseColor(cs.backgroundColor);
+                            if (!bg || bg[3] < 0.35) continue;
+                            const spread = Math.max(bg[0], bg[1], bg[2]) - Math.min(bg[0], bg[1], bg[2]);
+                            const bright = Math.max(bg[0], bg[1], bg[2]);
+                            if (spread <= 55 || bright <= 85) continue;
+                            const r = el.getBoundingClientRect();
+                            if (r.width < 12 || r.height < 12) continue;
+                            if (r.width > docW * 0.96 && r.height > docH * 0.90) continue;
+                            accentBoxes.push([r.left, r.top + scrollY0, r.right, r.bottom + scrollY0]);
+                        }
+
+                        const gx = 48, gy = 36;
+                        const totalPts = gx * gy;
+                        let covered = 0;
+                        let accentHits = 0;
+                        for (let ix = 0; ix < gx; ix++) {
+                            const px = ((ix + 0.5) / gx) * docW;
+                            for (let iy = 0; iy < gy; iy++) {
+                                const py = ((iy + 0.5) / gy) * docH;
+                                for (let k = 0; k < contentBoxes.length; k++) {
+                                    const b = contentBoxes[k];
+                                    if (px >= b[0] && px <= b[2] && py >= b[1] && py <= b[3]) {
+                                        covered++;
+                                        break;
+                                    }
+                                }
+                                for (let k = 0; k < accentBoxes.length; k++) {
+                                    const b = accentBoxes[k];
+                                    if (px >= b[0] && px <= b[2] && py >= b[1] && py <= b[3]) {
+                                        accentHits++;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        whitespaceRatio = Number((1 - covered / totalPts).toFixed(3));
+                        accentAreaRatio = Number((accentHits / totalPts).toFixed(3));
+                    }
+
                     return {
-                        overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+                        overflow,
                         scrollWidth: document.documentElement.scrollWidth,
                         innerWidth: window.innerWidth,
+                        scrollHeight: document.documentElement.scrollHeight,
+                        innerHeight: window.innerHeight,
                         loadedFonts: Array.from(new Set(loaded)),
+                        contrastSamples,
+                        clipped,
+                        collisions,
+                        whitespaceRatio,
+                        accentAreaRatio,
                     };
                 }"""
             )
             page.close()
             fname = str(html_file)
+
             if blocked:
                 issues.append(
                     LintIssue(
@@ -432,18 +722,97 @@ def _browser_audit_html(files: list[Path]) -> tuple[list[LintIssue], dict[str, A
                         suggestion="Fix script errors before shipping.",
                     )
                 )
+
+            # Evaluate IC101 (computed WCAG contrast) in Python for exact parity with tokens.color
+            contrast_failures = 0
+            for sample in metrics.get("contrastSamples", ()):
+                fg_hex = _rgb_to_hex(sample["fg"])
+                bg_hex = _rgb_to_hex(sample["bg"])
+                ratio = contrast_ratio(fg_hex, bg_hex)
+                large = (sample["fontSize"] >= 24.0) or (sample["fontSize"] >= 18.66 and bool(sample["isBold"]))
+                threshold = 3.0 if large else 4.5
+                if ratio < threshold:
+                    contrast_failures += 1
+                    if contrast_failures <= 3:
+                        issues.append(
+                            _make_issue(
+                                "IC101",
+                                fname,
+                                1,
+                                f"Rendered contrast {ratio:.2f}:1 < {threshold:.1f}:1 ({fg_hex} on {bg_hex}) at {sample['fontSize']:.1f}px for text {sample['text']!r}.",
+                            )
+                        )
+
+            # IC102: horizontal viewport overflow or vertically/horizontally clipped container
             if metrics["overflow"]:
                 issues.append(
-                    LintIssue(
-                        rule="IC-OVERFLOW",
-                        severity="warning",
-                        file=fname,
-                        line=1,
-                        message=f"Horizontal layout overflow detected ({metrics['scrollWidth']}px > {metrics['innerWidth']}px).",
-                        suggestion="Ensure containers set min-width: 0 and responsive grid/max-width rules.",
+                    _make_issue(
+                        "IC102",
+                        fname,
+                        1,
+                        f"Horizontal layout overflow detected ({metrics['scrollWidth']}px > {metrics['innerWidth']}px).",
                     )
                 )
-            results.append({"file": fname, "blocked": blocked, "js_errors": js_errors, **metrics})
+            for clip in metrics.get("clipped", ())[:3]:
+                issues.append(
+                    _make_issue(
+                        "IC102",
+                        fname,
+                        1,
+                        f"Clipped overflow in <{clip['tag']} class='{clip['cls']}'> (+{clip['diffH']}px height, +{clip['diffW']}px width) near {clip['text']!r}.",
+                    )
+                )
+
+            # IC103: element collisions
+            for col in metrics.get("collisions", ())[:3]:
+                issues.append(
+                    _make_issue(
+                        "IC103",
+                        fname,
+                        1,
+                        f"Sibling collision inside {col['parent']}: {col['a']} overlaps {col['b']} by {col['overlapPx'][0]}x{col['overlapPx'][1]}px.",
+                    )
+                )
+
+            # IC104: whitespace & 60-30-10 accent fill budget
+            ws = float(metrics.get("whitespaceRatio", 1.0))
+            acc = float(metrics.get("accentAreaRatio", 0.0))
+            low_ws, _high_ws = t_obj.target_whitespace_range
+            if len(metrics.get("contrastSamples", ())) > 0 and ws < max(0.08, low_ws - 0.16):
+                issues.append(
+                    _make_issue(
+                        "IC104",
+                        fname,
+                        1,
+                        f"Insufficient canvas breathing whitespace ({ws:.1%}; minimum expected >= {max(0.08, low_ws - 0.16):.0%} for theme '{detected_theme}').",
+                    )
+                )
+            if acc > t_obj.max_accent_area_ratio + 0.08:
+                issues.append(
+                    _make_issue(
+                        "IC104",
+                        fname,
+                        1,
+                        f"Accent fill area {acc:.1%} exceeds theme '{detected_theme}' budget ({t_obj.max_accent_area_ratio:.0%} + 8% tolerance).",
+                    )
+                )
+
+            results.append({
+                "file": fname,
+                "theme": detected_theme,
+                "blocked": blocked,
+                "js_errors": js_errors,
+                "overflow": metrics["overflow"],
+                "scrollWidth": metrics["scrollWidth"],
+                "innerWidth": metrics["innerWidth"],
+                "loadedFonts": metrics["loadedFonts"],
+                "contrastChecked": len(metrics.get("contrastSamples", ())),
+                "contrastFailures": contrast_failures,
+                "clipCount": len(metrics.get("clipped", ())),
+                "collisionCount": len(metrics.get("collisions", ())),
+                "whitespaceRatio": ws,
+                "accentAreaRatio": acc,
+            })
         browser.close()
 
     return issues, {"skipped": False, "renderer": kind, "pages": results}
@@ -476,8 +845,9 @@ def lint_path(
     *,
     strict: bool = False,
     browser: bool = False,
+    theme: str | None = None,
 ) -> LintReport:
-    """Lint an HTML/SVG file or directory of files, with optional headless Chromium check."""
+    """Lint an HTML/SVG file or directory of files, with optional headless Chromium check (IC101-IC104)."""
     p = Path(target)
     if not p.exists():
         raise FileNotFoundError(f"Lint target not found: {p}")
@@ -503,7 +873,7 @@ def lint_path(
 
     browser_audit: dict[str, Any] | None = None
     if browser and html_files:
-        b_issues, browser_audit = _browser_audit_html(html_files)
+        b_issues, browser_audit = _browser_audit_html(html_files, theme=theme)
         if b_issues:
             issue_lists.append(b_issues)
 

@@ -1,4 +1,4 @@
-"""Agent-First Design System Lint Rules (IC001–IC012) for IconCraft v3.0."""
+"""Agent-First Design System Lint Rules (IC001–IC012 static + IC101–IC104 visual browser) for IconCraft v3.0."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
@@ -14,7 +14,7 @@ class LintRuleMeta:
     suggestion: str
 
 
-LINT_RULES: dict[str, LintRuleMeta] = {
+STATIC_LINT_RULES: dict[str, LintRuleMeta] = {
     "IC001": LintRuleMeta(
         id="IC001",
         name="no-external-urls",
@@ -101,6 +101,39 @@ LINT_RULES: dict[str, LintRuleMeta] = {
     ),
 }
 
+VISUAL_LINT_RULES: dict[str, LintRuleMeta] = {
+    "IC101": LintRuleMeta(
+        id="IC101",
+        name="computed-contrast",
+        severity="error",
+        summary="Runtime Chromium WCAG AA contrast check on visible DOM text over effective alpha-composited background.",
+        suggestion="Ensure resolved foreground text maintains >=4.5:1 (>=3.0:1 large/bold) over its rendered card/surface.",
+    ),
+    "IC102": LintRuleMeta(
+        id="IC102",
+        name="vertical-clip-overflow",
+        severity="warning",
+        summary="Runtime check for horizontal page overflow or clipped text/content inside overflow:hidden/clip containers.",
+        suggestion="Increase container height, relax grid tracks, or add max-width:100% and min-width:0.",
+    ),
+    "IC103": LintRuleMeta(
+        id="IC103",
+        name="element-collision",
+        severity="error",
+        summary="Runtime bounding-box check rejecting non-overlay in-flow sibling blocks that overlap in rendered DOM.",
+        suggestion="Fix overlapping grid tracks, negative margins, or zero-height flex wrappers.",
+    ),
+    "IC104": LintRuleMeta(
+        id="IC104",
+        name="whitespace-and-accent-budget",
+        severity="warning",
+        summary="Runtime check validating whitespace breathing room and 60-30-10 accent fill budget against ThemeTokens.",
+        suggestion="Add padding/breathing space or swap saturated card fills for neutral surface tokens.",
+    ),
+}
+
+LINT_RULES: dict[str, LintRuleMeta] = {**STATIC_LINT_RULES, **VISUAL_LINT_RULES}
+
 
 @dataclass(frozen=True)
 class LintIssue:
@@ -154,6 +187,8 @@ class LintReport:
 
 __all__ = [
     "LINT_RULES",
+    "STATIC_LINT_RULES",
+    "VISUAL_LINT_RULES",
     "LintIssue",
     "LintReport",
     "LintRuleMeta",
