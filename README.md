@@ -69,24 +69,50 @@ export_artifact(
 
 ---
 
-## 接入多模型 AI Agent（Codex / DeepSeek / Qwen / Gemini / Claude）
+## 接入主流 AI Agent（Codex / Claude Code / Antigravity / WorkBuddy / 通用 LLM）
 
-将仓库根目录作为工作区并在系统或用户指令中加载 [`SKILL.md`](SKILL.md)，即可让任何具备命令行能力的大模型直接执行 `doctor` → `catalog` → `bundle` / `export` → `lint --strict --browser` 闭环，无需配置外部 MCP、外网图床或付费 API。
+仓库根目录已内置**可移植、无硬编码路径**的主流智能体配置与纯标准库 JSON-RPC 2.0 Stdio MCP 服务（`python3 -S -m iconcraft mcp`，共 **14 个类型化工具**与 **8 个 `iconcraft://` 资源**）：
+
+| 智能体 | 仓库内置配置文件 | 接入能力 |
+|---|---|---|
+| **OpenAI Codex** | `AGENTS.md` · `.codex/config.toml` · `.agents/skills/iconcraft/SKILL.md` · `openai.yaml` | Skill + MCP + 项目规范 |
+| **Claude Code** | `CLAUDE.md` · `.mcp.json` · `.claude/skills/iconcraft/SKILL.md` · `.claude-plugin/plugin.json` | Plugin + Skill + MCP + 规范 |
+| **Google Antigravity** | `.agents/mcp_config.json` · `.agents/skills/iconcraft/SKILL.md` | Skill + MCP |
+| **WorkBuddy (CodeBuddy)** | `.workbuddy/mcp.json` · `.workbuddy/skills/iconcraft/SKILL.md` | Skill + MCP |
+| **通用 / DeepSeek / Qwen** | `AGENTS.md` · [`SKILL.md`](SKILL.md) · `python3 -m iconcraft agent manifest` | CLI + JSON 清单 + MCP |
+
+```sh
+# 校验全部智能体配置状态与 MCP 离线回环
+python3 -m iconcraft agent status
+python3 -m iconcraft mcp --self-test
+
+# 一键安装或幂等合并到外部项目/用户全局配置
+python3 -m iconcraft agent init --target all --dir /path/to/your/project --non-portable
+
+# 热插拔扩展素材至 ~/.iconcraft（支持 ICONCRAFT_HOME 隔离）
+python3 -m iconcraft ingest icon ./logo.svg --name brand-mark
+python3 -m iconcraft ingest media ./paper.png --id custom-paper --category texture
+python3 -m iconcraft ingest iconify --file ./my_pack.json --pack-id mypack
+
+# 导出原生可编辑 DrawingML PPTX（文本框 / 卡片 / KPI / 原生表格 + 高清图表截图）
+python3 -m iconcraft export deck.json --out build/deck_edit --formats html png pptx --pptx-mode editable
+```
 
 ---
 
 ## 离线测试与视觉验证
 
 ```sh
-# 运行全部单元测试（含多字重字体、7类离线图表、多媒介导出、IC101-IC104 浏览器质检）
+# 运行全部单元测试（含多字重字体、7类离线图表、素材热插拔、插件化流程图、可编辑PPTX、MCP与Agent适配器）
 python3 -m unittest discover -s tests -v
 
 # 严格网络隔离审计（通过 sys.addaudithook 拦截任意 Python 外网 socket/urllib 调用）
 python3 tools/offline_check.py
 
-# 重建各阶段视觉展示板（输出于 build/stage{1..4}_proof/）
+# 重建各阶段视觉展示板（输出于 build/stage{1..5}_proof/）
 python3 tools/verify_stage3_board.py
 python3 tools/verify_stage4_board.py
+python3 tools/verify_stage5_board.py
 ```
 
 许可证与上游致谢详见 [`design_system/tokens/`](design_system/tokens) 与 [`iconcraft/vendor/manifest.json`](iconcraft/vendor/manifest.json)。

@@ -8,7 +8,7 @@ from typing import Any, Sequence
 from ..html_engine.browser import BrowserRenderer
 from .compiler import CompiledDocument, compile_spec
 from .portable import build_portable_html
-from .pptx_deck import write_pptx_deck
+from .pptx_deck import write_editable_pptx_deck, write_pptx_deck
 from .presets import CanvasPreset, get_preset
 from .wechat import build_wechat_html
 
@@ -22,6 +22,121 @@ VALID_EXPORT_FORMATS: tuple[str, ...] = (
 )
 
 
+def _collect_editable_asset_pngs(
+    spec: dict[str, Any],
+    out_path: Path,
+    *,
+    theme_name: str,
+    renderer: BrowserRenderer | None,
+) -> dict[tuple[int, str], bytes]:
+    """Rasterize chart/diagram/shape/media blocks into crisp PNG bytes for editable DrawingML slides."""
+    from ..charts import render_chart
+    from ..diagrams import (
+        is_mermaid_sequence,
+        mermaid_sequence_to_diagram_spec,
+        mermaid_to_diagram_spec,
+        normalize_diagram_spec,
+        render_diagram_svg,
+    )
+    from ..media_vault import load_media
+    from ..primitives import load_shape
+    from ..tokens.system import get_theme
+    from ..registry import get_registry
+
+    is_deck = isinstance(spec.get("slides"), list)
+    raw_slides = list(spec["slides"]) if is_deck else [spec]
+    theme_obj = get_theme(theme_name)
+    reg = get_registry()
+    assets: dict[tuple[int, str], bytes] = {}
+    tmp_dir = out_path / ".pptx_assets"
+
+    def _svg_to_png(svg: str, tag: str, width: int = 960, height: int = 540) -> bytes | None:
+        if renderer is None:
+            return None
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        html_p = tmp_dir / f"{tag}.html"
+        png_p = tmp_dir / f"{tag}.png"
+        doc = (
+            "<!DOCTYPE html><html><head><meta charset='utf-8'><style>"
+            "html,body{margin:0;padding:0;background:transparent;display:flex;align-items:center;justify-content:center;}"
+            "svg{max-width:100%;height:auto;display:block;}</style></head>"
+            f"<body>{svg}</body></html>"
+        )
+        html_p.write_text(doc, "utf8")
+        try:
+            renderer.render(html_p, png_path=png_p, width=width, height=height, scale=2)
+            if png_p.is_file():
+                return png_p.read_bytes()
+        except Exception:
+            return None
+        return None
+
+    def _walk(s_idx: int, block: dict[str, Any], path_key: str) -> None:
+        btype = str(block.get("type", "")).lower()
+        if btype in ("grid", "row"):
+            for ci, ch in enumerate(block.get("items") or block.get("blocks") or []):
+                _walk(s_idx, ch, f"{path_key}.{ci}")
+            return
+        if btype in ("card", "magic_card") and isinstance(block.get("blocks"), list):
+            for ci, ch in enumerate(block["blocks"]):
+                _walk(s_idx, ch, f"{path_key}.{ci}")
+            return
+
+        tag = f"s{s_idx}_{path_key.replace('.', '_')}"
+        if btype == "chart":
+            svg = render_chart(str(block.get("chart") or block.get("kind") or "bar"), block, theme=theme_obj)
+            png = _svg_to_png(svg, tag, width=800, height=460)
+            if png:
+                assets[(s_idx, path_key)] = png
+        elif btype == "diagram":
+            if block.get("mermaid"):
+                mm = str(block["mermaid"])
+                if is_mermaid_sequence(mm):
+                    dspec = mermaid_sequence_to_diagram_spec(mm, title=str(block.get("title") or "Sequence"), style=theme_name)
+                else:
+                    dspec = mermaid_to_diagram_spec(mm, title=str(block.get("title") or "Flow"), style=theme_name)
+                    if block.get("diagram_type"):
+                        dspec["diagram_type"] = str(block["diagram_type"])
+            elif isinstance(block.get("spec"), dict):
+                dspec = dict(block["spec"])
+                dspec.setdefault("style", theme_name)
+            elif block.get("spec_path"):
+                dspec = json.loads(Path(str(block["spec_path"])).read_text("utf8"))
+                dspec.setdefault("style", theme_name)
+            else:
+                return
+            svg, layout, _, _ = render_diagram_svg(normalize_diagram_spec(dspec), cat=reg.catalog, slot=tag)
+            png = _svg_to_png(svg, tag, width=int(min(1200, max(640, layout.width))), height=int(min(760, max(360, layout.height))))
+            if png:
+                assets[(s_idx, path_key)] = png
+        elif btype == "shape" and block.get("shape"):
+            svg = load_shape(str(block["shape"]), primary=theme_obj.brand_primary, secondary=theme_obj.brand_secondary)
+            png = _svg_to_png(svg, tag, width=800, height=320)
+            if png:
+                assets[(s_idx, path_key)] = png
+        elif btype == "media":
+            mid = str(block.get("media") or block.get("id") or "")
+            if not mid:
+                return
+            raw, meta = load_media(mid)
+            mime = meta.get("mime", "")
+            if mime == "image/png":
+                assets[(s_idx, path_key)] = raw
+            elif mime == "image/svg+xml":
+                png = _svg_to_png(raw.decode("utf8"), tag, width=800, height=450)
+                if png:
+                    assets[(s_idx, path_key)] = png
+
+    for s_idx, sl in enumerate(raw_slides, 1):
+        for bi, blk in enumerate(sl.get("blocks", ())):
+            _walk(s_idx, blk, str(bi))
+
+    if tmp_dir.is_dir():
+        import shutil as _shutil
+        _shutil.rmtree(tmp_dir, ignore_errors=True)
+    return assets
+
+
 def export_artifact(
     source: Path | str | dict[str, Any],
     out_dir: Path | str,
@@ -30,7 +145,11 @@ def export_artifact(
     preset: str | None = None,
     theme: str | None = None,
     font_mode: str | None = None,
+    display_font: str | None = None,
+    heading_font: str | None = None,
+    body_font: str | None = None,
     scale: int | None = None,
+    pptx_mode: str = "image",
     overwrite: bool = True,
 ) -> dict[str, Any]:
     """Compile or ingest a local spec/HTML document and export one or more offline media targets."""
@@ -40,6 +159,8 @@ def export_artifact(
         raise ValueError(
             f"Unsupported export format(s): {unknown}. Valid: {', '.join(VALID_EXPORT_FORMATS)}"
         )
+    if pptx_mode not in ("image", "editable"):
+        raise ValueError(f"Unsupported pptx_mode: {pptx_mode!r}. Use 'image' or 'editable'.")
 
     out_path = Path(out_dir)
     if out_path.exists() and not overwrite and any(out_path.iterdir()):
@@ -53,6 +174,9 @@ def export_artifact(
             preset_override=preset,
             theme_override=theme,
             font_mode_override=font_mode,
+            display_font_override=display_font,
+            heading_font_override=heading_font,
+            body_font_override=body_font,
         )
     else:
         src_p = Path(source)
@@ -66,6 +190,9 @@ def export_artifact(
                 preset_override=preset,
                 theme_override=theme,
                 font_mode_override=font_mode,
+                display_font_override=display_font,
+                heading_font_override=heading_font,
+                body_font_override=body_font,
             )
         elif src_p.suffix.lower() in (".html", ".htm"):
             raw_html = src_p.read_text(encoding="utf8")
@@ -121,11 +248,14 @@ def export_artifact(
         wc_path.write_text(wc_html, encoding="utf8")
         outputs["wechat-html"] = str(wc_path)
 
-    need_png = "png" in fmts or "pptx" in fmts
+    need_pptx_img = "pptx" in fmts and pptx_mode == "image"
+    need_pptx_edit = "pptx" in fmts and pptx_mode == "editable"
+    need_png = "png" in fmts or need_pptx_img
     need_pdf = "pdf" in fmts
     png_paths: list[Path] = []
+    editable_assets: dict[tuple[int, str], bytes] = {}
 
-    if need_png or need_pdf:
+    if need_png or need_pdf or (need_pptx_edit and compiled.source_spec is not None):
         with BrowserRenderer() as renderer:
             if need_png:
                 for idx, s_html_p in enumerate(slide_html_paths, 1):
@@ -163,18 +293,33 @@ def export_artifact(
                 blocked.extend(rep.get("blocked_requests", []))
                 outputs["pdf"] = str(pdf_dest)
 
+            if need_pptx_edit and compiled.source_spec is not None:
+                editable_assets = _collect_editable_asset_pngs(
+                    compiled.source_spec, out_path, theme_name=compiled.theme_name, renderer=renderer
+                )
+
     if "pptx" in fmts:
         pptx_dest = out_path / ("deck.pptx" if compiled.kind == "deck" else "slide.pptx")
-        deck_slides = [
-            {
-                "png_path": png_p,
-                "title": compiled.slide_titles[i] if i < len(compiled.slide_titles) else f"Slide {i + 1}",
-                "notes": compiled.slide_notes[i] if i < len(compiled.slide_notes) else "",
-            }
-            for i, png_p in enumerate(png_paths)
-        ]
-        write_pptx_deck(deck_slides, pptx_dest, theme=compiled.theme_name, title=compiled.title)
+        if pptx_mode == "editable" and compiled.source_spec is not None:
+            write_editable_pptx_deck(
+                compiled.source_spec,
+                pptx_dest,
+                asset_pngs=editable_assets,
+                theme=compiled.theme_name,
+                title=compiled.title,
+            )
+        else:
+            deck_slides = [
+                {
+                    "png_path": png_p,
+                    "title": compiled.slide_titles[i] if i < len(compiled.slide_titles) else f"Slide {i + 1}",
+                    "notes": compiled.slide_notes[i] if i < len(compiled.slide_notes) else "",
+                }
+                for i, png_p in enumerate(png_paths)
+            ]
+            write_pptx_deck(deck_slides, pptx_dest, theme=compiled.theme_name, title=compiled.title)
         outputs["pptx"] = str(pptx_dest)
+        outputs["pptx_mode"] = pptx_mode
 
     return {
         "ok": len(blocked) == 0,

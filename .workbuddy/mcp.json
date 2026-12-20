@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "iconcraft": {
+      "command": "python3",
+      "args": [
+        "-S",
+        "-m",
+        "iconcraft",
+        "mcp"
+      ]
+    }
+  }
+}

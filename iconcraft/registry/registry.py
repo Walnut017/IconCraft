@@ -283,8 +283,14 @@ class DesignRegistry:
         return self._vendor_reg
 
     def summary(self) -> dict[str, int]:
-        shapes_map = self._shapes_registry().get("shapes", {})
+        from iconcraft.agents import AGENT_TARGETS, MCP_TOOL_NAMES
+        from iconcraft.diagrams import list_diagram_extensions
+        from iconcraft.media_vault import load_media_registry
+
+        shapes_map = load_shape_registry(include_user=True).get("shapes", {})
         comps_map = self._components_registry().get("components", {})
+        media_map = load_media_registry(include_user=True).get("media", {})
+        diag_exts = list_diagram_extensions()
         scales = token_primitives.list_color_scales()
         return {
             "icons": len(self.catalog.icons),
@@ -295,7 +301,9 @@ class DesignRegistry:
             "radix_scales": len(scales["radix_scales"]),
             "open_color_hues": len(scales["open_color_hues"]),
             "shapes": len(shapes_map),
+            "media": len(media_map),
             "charts": len(CHART_KINDS),
+            "diagram_types": len(diag_exts["types"]),
             "export_presets": len(CANVAS_PRESETS),
             "components": len(comps_map),
             "css_layers": len(CSS_LAYERS),
@@ -304,9 +312,13 @@ class DesignRegistry:
             "xarrow_paths": len(XARROW_PATHS),
             "annotations": len(_ANNOTATION_METADATA),
             "vendor_bundles": len(self._vendor_registry()),
+            "mcp_tools": len(MCP_TOOL_NAMES),
+            "agent_targets": len(AGENT_TARGETS),
         }
 
     def verify_all(self) -> dict[str, Any]:
+        from iconcraft.media_vault import load_media_registry
+
         errors: list[str] = []
         vault_info: dict[str, Any] = {}
         try:
@@ -329,7 +341,7 @@ class DesignRegistry:
                 continue
             vendor_ok += 1
 
-        shapes_map = self._shapes_registry().get("shapes", {})
+        shapes_map = load_shape_registry(include_user=False).get("shapes", {})
         shapes_ok = 0
         for sid, smeta in shapes_map.items():
             spath = _REPO_ROOT / "design_system" / smeta["file"]
@@ -337,6 +349,15 @@ class DesignRegistry:
                 errors.append(f"missing curated shape SVG: {sid}")
                 continue
             shapes_ok += 1
+
+        media_map = load_media_registry(include_user=False).get("media", {})
+        media_ok = 0
+        for mid, mmeta in media_map.items():
+            mpath = _REPO_ROOT / "design_system" / mmeta["file"]
+            if not mpath.is_file():
+                errors.append(f"missing media vault asset: {mid}")
+                continue
+            media_ok += 1
 
         comps_reg = self._components_registry()
         for layer, rel in comps_reg.get("css_layers", {}).items():
@@ -353,6 +374,7 @@ class DesignRegistry:
             "locked_fonts": vault_info.get("locked_fonts", 0),
             "vendor_bundles": vendor_ok,
             "shapes": shapes_ok,
+            "media": media_ok,
             "components": components_ok,
             "summary": stats,
         }
@@ -362,7 +384,7 @@ class DesignRegistry:
         out: dict[str, Any] = {}
 
         if norm in ("all", "shape"):
-            items = list(self._shapes_registry().get("shapes", {}).values())
+            items = list(load_shape_registry(include_user=True).get("shapes", {}).values())
             if category:
                 items = [x for x in items if x.get("category") == category]
             out["shapes"] = [
@@ -445,18 +467,54 @@ class DesignRegistry:
         if norm in ("all", "preset", "export_preset"):
             out["presets"] = [p.to_dict() for p in CANVAS_PRESETS.values()]
 
+        if norm in ("all", "media"):
+            from iconcraft.media_vault import load_media_registry
+            items = list(load_media_registry(include_user=True).get("media", {}).values())
+            if category:
+                items = [x for x in items if x.get("category") == category]
+            out["media"] = [{k: v for k, v in x.items() if not k.startswith("_")} for x in items]
+
+        if norm in ("all", "diagram", "diagram_type"):
+            from iconcraft.diagrams import list_diagram_extensions
+            out["diagrams"] = list_diagram_extensions()
+
+        if norm in ("all", "agent"):
+            from iconcraft.agents import AGENT_TARGETS, MCP_TOOL_NAMES, agent_status
+            out["agents"] = {"targets": list(AGENT_TARGETS), "mcp_tools": list(MCP_TOOL_NAMES), "status": agent_status()}
+
         return out
 
     def describe(self, resource_id: str) -> dict[str, Any]:
         rid = resource_id.strip()
         prefix, _, key = rid.partition(":") if ":" in rid else ("", "", rid)
 
-        shapes_map = self._shapes_registry().get("shapes", {})
+        shapes_map = load_shape_registry(include_user=True).get("shapes", {})
         if (prefix in ("", "shape")) and key in shapes_map:
-            meta = dict(shapes_map[key])
+            meta = {k: v for k, v in shapes_map[key].items() if not k.startswith("_")}
             meta["kind"] = "shape"
             meta["python_usage"] = f'from iconcraft.primitives import load_shape; svg = load_shape("{key}", primary="#2563eb", secondary="#7c3aed")'
             return meta
+
+        from iconcraft.media_vault import load_media_registry
+        media_map = load_media_registry(include_user=True).get("media", {})
+        if (prefix in ("", "media")) and key in media_map:
+            meta = {k: v for k, v in media_map[key].items() if not k.startswith("_")}
+            meta["kind"] = "media"
+            meta["python_usage"] = f'from iconcraft.media_vault import media_img_tag; html = media_img_tag("{key}")'
+            return meta
+
+        from iconcraft.diagrams import get_diagram_type
+        diag_plugin = get_diagram_type(key)
+        if (prefix in ("", "diagram", "diagram_type")) and diag_plugin is not None:
+            return {
+                "id": diag_plugin.name,
+                "kind": "diagram",
+                "label_zh": diag_plugin.label_zh,
+                "description": diag_plugin.description,
+                "builtin": diag_plugin.builtin,
+                "tags": list(diag_plugin.tags),
+                "python_usage": f'from iconcraft.diagrams import solve_diagram, render_diagram_svg',
+            }
 
         comps_map = self._components_registry().get("components", {})
         if (prefix in ("", "component")) and key in comps_map:
@@ -569,11 +627,27 @@ class DesignRegistry:
         matches: list[dict[str, Any]] = []
 
         if norm in ("all", "shape"):
-            for sid, meta in self._shapes_registry().get("shapes", {}).items():
+            for sid, meta in load_shape_registry(include_user=True).get("shapes", {}).items():
                 text = " ".join([sid, meta.get("category", ""), meta.get("title", ""), *meta.get("tags", [])])
                 sc = _score(text)
                 if sc > 0:
                     matches.append({"kind": "shape", "id": sid, "title": meta["title"], "category": meta["category"], "score": sc})
+
+        if norm in ("all", "media"):
+            from iconcraft.media_vault import load_media_registry
+            for mid, meta in load_media_registry(include_user=True).get("media", {}).items():
+                text = " ".join([mid, meta.get("category", ""), meta.get("title", ""), *meta.get("tags", [])])
+                sc = _score(text)
+                if sc > 0:
+                    matches.append({"kind": "media", "id": mid, "title": meta["title"], "category": meta["category"], "score": sc})
+
+        if norm in ("all", "diagram", "diagram_type"):
+            from iconcraft.diagrams import list_diagram_extensions
+            for dmeta in list_diagram_extensions()["types"]:
+                text = " ".join([dmeta["id"], dmeta.get("label_zh", ""), dmeta.get("description", ""), *dmeta.get("tags", [])])
+                sc = _score(text)
+                if sc > 0:
+                    matches.append({"kind": "diagram", "id": dmeta["id"], "title": dmeta.get("label_zh", dmeta["id"]), "score": sc})
 
         if norm in ("all", "component"):
             for cid, meta in self._components_registry().get("components", {}).items():
@@ -647,6 +721,9 @@ class DesignRegistry:
         *,
         theme: str = "apple-minimal",
         font_mode: str | None = None,
+        display_font: str | None = None,
+        heading_font: str | None = None,
+        body_font: str | None = None,
         icons: Sequence[str] = (),
         shapes: Sequence[str] = (),
         components: Sequence[str] = (),
@@ -660,7 +737,13 @@ class DesignRegistry:
         include_primitives_css: bool = False,
         inline_vendor: bool = False,
     ) -> ResourceBundle:
-        theme_obj = token_system.get_theme(theme, font_mode=font_mode)
+        theme_obj = token_system.get_theme(
+            theme,
+            font_mode=font_mode,
+            display_font=display_font,
+            heading_font=heading_font,
+            body_font=body_font,
+        )
         resolved_mode = theme_obj.font_mode
         css = token_serialize.css(
             theme_obj,

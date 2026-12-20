@@ -1408,4 +1408,11 @@ def solve_diagram(spec: dict) -> DiagramLayout:
         return _solve_hub_spoke(spec)
     if dtype == "sequence":
         return _solve_sequence(spec)
+    from .registry import get_diagram_type
+    plugin = get_diagram_type(dtype)
+    if plugin is not None and plugin.solver is not None:
+        return plugin.solver(spec)
+    if plugin is not None:
+        # Fallback to Python layered solver if a custom type did not supply a custom solver.
+        return _solve_layered_python(spec)
     raise ValueError(f"Unsupported diagram_type: {dtype}")

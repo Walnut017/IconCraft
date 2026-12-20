@@ -116,3 +116,32 @@ Modes: `modern-tech` · `gov-official` · `weibei-culture` (supports `supports_v
 - **IC006 / IC007**: Inside HTML `style="..."`, always wrap font families in **single quotes** (`style="font-family:'IC-noto-sans-sc',sans-serif;"`) and use only registered `IC-*` font names.
 - **IC008 / IC009**: Avoid magic `z-index >= 1000` (use `--layer-1`..`--layer-5`) and avoid unbounded fixed widths `>= 1600px` without `max-width`.
 - **IC101 / IC102 / IC103 / IC104 (`--browser`)**: Runtime Chromium checks verify computed contrast (`IC101`), clip/horizontal overflow (`IC102`), non-overlay sibling collisions (`IC103`), and theme whitespace/accent fill budget (`IC104`).
+
+---
+
+## Stage 5 Extensions: Media Vault, Ingest, Diagram Plugins, Editable PPTX & MCP
+
+- **User Asset Space & Hot-Swap Ingest (`$ICONCRAFT_HOME` / `~/.iconcraft`)**:
+  ```sh
+  python3 -m iconcraft ingest icon logo.svg --name brand-mark
+  python3 -m iconcraft ingest shape bg.svg --name custom-wave --category bg
+  python3 -m iconcraft ingest font MyFont-Bold.woff2 --id my-font
+  python3 -m iconcraft ingest media texture.png --id paper-v2 --category texture
+  python3 -m iconcraft ingest batch ./drop_folder --kind icon
+  python3 -m iconcraft ingest iconify --file ./my_pack.json --pack-id mypack
+  python3 -m iconcraft ingest list
+  ```
+- **Local Media & Texture Vault (`catalog media`, 9 assets)**: `texture/{linen-paper,dot-matrix-card,blueprint-grid,xuan-speckle}`, `backdrop/{aurora-mesh-light,aurora-mesh-dark,glass-prism,editorial-vignette}`, `photo/nasa-earth`. Usable via `{"type": "media", ...}` blocks or top-level `"backdrop"` in PageSpec/DeckSpec.
+- **Diagram Export Bridge & Plugins (`catalog diagrams`)**: Embed `{"type": "diagram", "mermaid": "..."}` or `{"type": "diagram", "spec": {...}}` directly in PageSpec/DeckSpec. Extend via `register_diagram_type`, `register_node_shape`, and `register_diagram_style`.
+- **Editable Native DrawingML PPTX & Font Slot Overrides**:
+  ```sh
+  python3 -m iconcraft export deck.json --out build/deck --formats html png pptx --pptx-mode editable \
+    --display-font lxgw-wenkai --body-font noto-sans-sc
+  ```
+- **Mainstream AI Agent & MCP Server (`14` tools, `8` resources)**:
+  ```sh
+  python3 -m iconcraft mcp                 # Stdio JSON-RPC 2.0 MCP server (2025-03-26)
+  python3 -m iconcraft mcp --self-test     # Offline loopback verification
+  python3 -m iconcraft agent status        # Check Codex / Claude Code / Antigravity / WorkBuddy / Generic
+  python3 -m iconcraft agent init --target all --dir /path/to/workspace [--non-portable]
+  ```

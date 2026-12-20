@@ -1,0 +1,7 @@
+{
+  "name": "iconcraft",
+  "version": "3.0.0",
+  "description": "Offline-first visual design system & asset orchestrator (icons, multi-style fonts, WCAG AA themes, shapes, textures, charts, diagrams, editable PPTX, linter).",
+  "mcpServers": "./.mcp.json",
+  "skills": "./.claude/skills"
+}

@@ -72,7 +72,11 @@ class DesignTokensV3Tests(unittest.TestCase):
             self.assertEqual(len(t.data_palette), 6)
             self.assertTrue(t.required_fonts)
             self.assertEqual(len({t.ink_primary, t.ink_secondary, t.ink_muted}), 3)
-            self.assertGreaterEqual(contrast_ratio(t.ink_primary, t.canvas_bg), 4.5)
+            for bg_name in ("canvas_bg", "surface_bg", "surface_elevated", "surface_tinted"):
+                bg = getattr(t, bg_name)
+                for ink_name in ("ink_primary", "ink_secondary", "ink_muted", "ink_muted_on_canvas"):
+                    ratio = contrast_ratio(getattr(t, ink_name), bg)
+                    self.assertGreaterEqual(ratio, 4.5, f"{name}: {ink_name} on {bg_name} = {ratio:.2f}")
             self.assertGreaterEqual(min_gradient_contrast(t.ink_on_accent, list(t.hero_gradient_stops)), 4.5)
 
         custom = derive_theme("#0EA5E9", "weibei-ink", font_mode="calligraphy-editorial")

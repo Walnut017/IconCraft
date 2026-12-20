@@ -238,22 +238,44 @@ def adjacent(brand: str) -> tuple[str, str, list[str]]:
 
 
 @lru_cache(maxsize=128)
-def derive_theme(brand_hex: str, mood: str = "apple-minimal", *, font_mode: str | None = None) -> ThemeTokens:
+def derive_theme(
+    brand_hex: str,
+    mood: str = "apple-minimal",
+    *,
+    font_mode: str | None = None,
+    display_font: str | None = None,
+    heading_font: str | None = None,
+    body_font: str | None = None,
+) -> ThemeTokens:
     """Derive a full ThemeTokens v3 system from any arbitrary hex brand color."""
     if mood not in RECIPES:
         raise ValueError(f"Unknown mood theme: {mood}")
     normalized = srgb_to_hex(hex_to_srgb(brand_hex))
-    return _build(mood, normalized, font_mode)
+    return _build(mood, normalized, font_mode, display_font, heading_font, body_font)
 
 
 @lru_cache(maxsize=64)
-def get_theme(name: str, *, font_mode: str | None = None) -> ThemeTokens:
+def get_theme(
+    name: str,
+    *,
+    font_mode: str | None = None,
+    display_font: str | None = None,
+    heading_font: str | None = None,
+    body_font: str | None = None,
+) -> ThemeTokens:
     if name not in RECIPES:
         raise ValueError(f"Unknown theme: {name}")
-    return _build(name, None, font_mode)
+    return _build(name, None, font_mode, display_font, heading_font, body_font)
 
 
-def _build(name: str, custom: str | None, font_mode: str | None = None) -> ThemeTokens:
+def _build(
+    name: str,
+    custom: str | None,
+    font_mode: str | None = None,
+    display_font: str | None = None,
+    heading_font: str | None = None,
+    body_font: str | None = None,
+) -> ThemeTokens:
     r = RECIPES[name]
     brand = custom or r.brand
     dark = luminance(hex_to_srgb(r.canvas)) < 0.20
@@ -283,14 +305,14 @@ def _build(name: str, custom: str | None, font_mode: str | None = None) -> Theme
 
     secondary = readable(tone(r.secondary, 0.04), primary, backgrounds)
     safe_muted = readable(tone(r.muted, 0.04), primary, backgrounds)
-    muted = r.muted if (not custom and name == "apple-minimal") else safe_muted
+    muted = safe_muted
 
     # Guarantee strict 3-tier ink separation (ink_primary != ink_secondary != ink_muted).
     if secondary == primary:
         secondary = mix(primary, canvas, 0.24)
     if muted in (primary, secondary):
         muted = mix(secondary, canvas, 0.16)
-        if contrast_ratio(muted, surface) < 4.5:
+        if min(contrast_ratio(muted, bg) for bg in backgrounds) < 4.5:
             muted = safe_muted
 
     glass = rgba(tone("#FFFFFF", 0.04), 0.07 if dark else 0.78)
@@ -330,7 +352,12 @@ def _build(name: str, custom: str | None, font_mode: str | None = None) -> Theme
     data_pal = categorical_palette(6, dark=dark)
 
     effective_mode = font_mode or r.font_mode
-    typo = get_vault().resolve_mode(effective_mode)
+    typo = get_vault().resolve_mode(
+        effective_mode,
+        display_font=display_font,
+        heading_font=heading_font,
+        body_font=body_font,
+    )
 
     return ThemeTokens(
         name=name,

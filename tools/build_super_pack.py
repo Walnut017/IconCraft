@@ -353,9 +353,41 @@ fs.writeFileSync(outPath, JSON.stringify(result));
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build 5-library offline gzipped IconCraft super packs.")
-    parser.add_argument("--archives-dir", type=Path, required=True, help="Directory holding lucide/phosphor/tabler/remix/iconpark .tgz files")
+    parser = argparse.ArgumentParser(description="Build 5-library offline gzipped IconCraft super packs or add any Iconify JSON set.")
+    parser.add_argument("--archives-dir", type=Path, help="Directory holding lucide/phosphor/tabler/remix/iconpark .tgz files")
+    parser.add_argument("--add-iconify", metavar="PREFIX", help="Fetch and add an @iconify-json/<PREFIX> pack (e.g. mdi, heroicons, carbon)")
+    parser.add_argument("--iconify-file", type=Path, help="Offline: import a local Iconify icons.json file into data/packs/")
+    parser.add_argument("--pack-id", help="Optional custom pack ID override when using --iconify-file")
+    parser.add_argument("--version", default="latest", help="Upstream version for --add-iconify or label for --iconify-file")
+    parser.add_argument("--native-style", choices=("outline", "filled", "duotone", "thin"), default="outline")
+    parser.add_argument("--preserve-colors", action="store_true", help="Keep original SVG colors instead of flattening to currentColor")
     args = parser.parse_args()
+
+    if args.iconify_file or args.add_iconify:
+        from iconcraft.ingest.iconify import fetch_and_import_iconify, import_iconify_json
+
+        if args.iconify_file:
+            res = import_iconify_json(
+                args.iconify_file,
+                pack_id=args.pack_id,
+                version=args.version if args.version != "latest" else "1.0.0",
+                data_dir=ROOT / "data",
+                native_style=args.native_style,
+                preserve_colors=args.preserve_colors,
+            )
+        else:
+            res = fetch_and_import_iconify(
+                args.add_iconify,
+                version=args.version,
+                data_dir=ROOT / "data",
+                native_style=args.native_style,
+                preserve_colors=args.preserve_colors,
+            )
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return
+
+    if not args.archives_dir:
+        parser.error("Provide --archives-dir, --add-iconify, or --iconify-file")
 
     data = ROOT / "data"
     packs_dir = data / "packs"
@@ -439,13 +471,12 @@ def main():
     (data / "search_index.json.gz").write_bytes(idx_gz)
     print(f"\nTOTAL new pack icons: {total_icons:,} | packs gzip: {total_bytes/1e6:.2f} MB | search_index.json.gz: {len(idx_gz)/1024:.1f} KB")
 
-    # Update lock.json with SHA-256 hashes of all core + gz pack files
+    # Update lock.json with SHA-256 hashes of all existing core + gz pack files
     core_files = [
-        "outline.json", "duotone.json", "outline.LICENSE", "duotone.LICENSE",
-        "concepts.txt", "concepts_core.json", "metaphors.json", "search_index.json.gz",
+        "concepts_core.json", "metaphors.json", "search_index.json.gz",
     ]
-    paths = sorted(packs_dir.glob("*.json.gz")) + [data / n for n in core_files]
-    lock = {p.relative_to(data).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+    paths = sorted(packs_dir.glob("*.json.gz")) + [data / n for n in core_files if (data / n).is_file()]
+    lock = {p.relative_to(data).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
     (data / "lock.json").write_text(json.dumps(lock, sort_keys=True, indent=2) + "\n", encoding="utf8", newline="\n")
     print(f"Updated data/lock.json with {len(lock)} SHA-256 locked entries.")
 

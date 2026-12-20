@@ -1,0 +1,4 @@
+interface:
+  display_name: "IconCraft v3.0"
+  short_description: "Offline design system: 21k+ icons, 17 fonts, charts, diagrams, editable PPTX, and linter"
+  default_prompt: "Use IconCraft offline assets to design, export, and strictly lint a visual artifact."

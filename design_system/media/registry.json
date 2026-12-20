@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "count": 9,
+  "categories": [
+    "backdrop",
+    "photo",
+    "texture"
+  ],
+  "media": {
+    "texture/linen-paper": {
+      "id": "texture/linen-paper",
+      "category": "texture",
+      "title": "亚麻织纹纸底",
+      "mime": "image/svg+xml",
+      "file": "media/texture-linen-paper.svg",
+      "bytes": 909,
+      "sha256": "3f71c361ea6648b1198f643606d341238adca54fbd02506a99077fe61589793b",
+      "tags": [
+        "linen",
+        "paper",
+        "texture",
+        "warm",
+        "亚麻",
+        "纸纹"
+      ],
+      "license": "MIT",
+      "credit": "IconCraft curated procedural vector backdrop",
+      "scope": "repo"
+    },
+    "texture/dot-matrix-card": {
+      "id": "texture/dot-matrix-card",
+      "category": "texture",
+      "title": "瑞士点阵卡片底",
+      "mime": "image/svg+xml",
+      "file": "media/texture-dot-matrix-card.svg",
+      "bytes": 665,
+      "sha256": "173dad425d82a1cb0456e772a98bd55741029a87c1ddf9dd1ae993818d9a7d30",
+      "tags": [
+        "dot",
+        "matrix",
+        "swiss",
+        "grid",
+        "点阵",
+        "卡片"
+      ],
+      "license": "MIT",
+      "credit": "IconCraft curated procedural vector backdrop",
+      "scope": "repo"
+    },
+    "texture/blueprint-grid": {
+      "id": "texture/blueprint-grid",
+      "category": "texture",
+      "title": "建筑蓝图网格",
+      "mime": "image/svg+xml",
+      "file": "media/texture-blueprint-grid.svg",
+      "bytes": 1054,
+      "sha256": "126936b18f2e80d35a7e35f948eedc1b4b230b7d209ee2e9b4b77d6dbbcd4f45",
+      "tags": [
+        "blueprint",
+        "engineering",
+        "grid",
+        "蓝图",
+        "工程"
+      ],
+      "license": "MIT",
+      "credit": "IconCraft curated procedural vector backdrop",
+      "scope": "repo"
+    },
+    "texture/xuan-speckle": {
+      "id": "texture/xuan-speckle",
+      "category": "texture",
+      "title": "洒金宣纸纹理",
+      "mime": "image/svg+xml",
+      "file": "media/texture-xuan-speckle.svg",
+      "bytes": 10907,
+      "sha256": "c5077f8b39738381679c2b271aa9dcb2aacde984f94642fdf6e20fa6ffa3954d",
+      "tags": [
+        "xuan",
+        "paper",
+        "gold",
+        "chinese",
+        "宣纸",
+        "洒金"
+      ],
+      "license": "MIT",
+      "credit": "IconCraft curated procedural vector backdrop",
+      "scope": "repo"
+    },
+    "backdrop/aurora-mesh-light": {
+      "id": "backdrop/aurora-mesh-light",
+      "category": "backdrop",
+      "title": "浅色极光渐变背景",
+      "mime": "image/svg+xml",
+      "file": "media/backdrop-aurora-mesh-light.svg",
+      "bytes": 1452,
+      "sha256": "898ec71fb07a1a46039f6287160303d5c01ce1acc65cee62e6acd6bc03616e05",
+      "tags": [
+        "aurora",
+        "mesh",
+        "light",
+        "hero",
+        "极光",
+        "浅色"
+      ],
+      "license": "MIT",
+      "credit": "IconCraft curated procedural vector backdrop",
+      "scope": "repo"
+    },
+    "backdrop/aurora-mesh-dark": {
+      "id": "backdrop/aurora-mesh-dark",
+      "category": "backdrop",
+      "title": "深空极光渐变背景",
+      "mime": "image/svg+xml",
+      "file": "media/backdrop-aurora-mesh-dark.svg",
+      "bytes": 1416,
+      "sha256": "90b2eb4e60d2a4904a709762232640ed3acc85c68cd87632142de79ef42964bd",
+      "tags": [
+        "aurora",
+        "mesh",
+        "dark",
+        "obsidian",
+        "极光",
+        "深色"
+      ],
+      "license": "MIT",
+      "credit": "IconCraft curated procedural vector backdrop",
+      "scope": "repo"
+    },
+    "backdrop/glass-prism": {
+      "id": "backdrop/glass-prism",
+      "category": "backdrop",
+      "title": "折光玻璃棱镜背景",
+      "mime": "image/svg+xml",
+      "file": "media/backdrop-glass-prism.svg",
+      "bytes": 1536,
+      "sha256": "a0418a23a079e97e8bdb1f8f718de6c34debc91acb0605ee17f62535f50bc0ac",
+      "tags": [
+        "glass",
+        "prism",
+        "diagonal",
+        "科技",
+        "玻璃"
+      ],
+      "license": "MIT",
+      "credit": "IconCraft curated procedural vector backdrop",
+      "scope": "repo"
+    },
+    "backdrop/editorial-vignette": {
+      "id": "backdrop/editorial-vignette",
+      "category": "backdrop",
+      "title": "刊物暖调暗角画框",
+      "mime": "image/svg+xml",
+      "file": "media/backdrop-editorial-vignette.svg",
+      "bytes": 878,
+      "sha256": "f569471564eca6f7cdb5306583a76287446548dc55375ecc783c9c00c659c628",
+      "tags": [
+        "editorial",
+        "vignette",
+        "magazine",
+        "刊物",
+        "杂志"
+      ],
+      "license": "MIT",
+      "credit": "IconCraft curated procedural vector backdrop",
+      "scope": "repo"
+    },
+    "photo/nasa-earth": {
+      "id": "photo/nasa-earth",
+      "category": "photo",
+      "title": "NASA Artemis II 地球影像",
+      "mime": "image/jpeg",
+      "file": "media/nasa_earth.jpg",
+      "bytes": 86019,
+      "sha256": "968fce4cd06bc03da47e11f87d7d07a8380f5ac197f34e643bbbcf89c3709139",
+      "tags": [
+        "earth",
+        "space",
+        "nasa",
+        "photo",
+        "地球",
+        "航天"
+      ],
+      "license": "PUBLIC_DOMAIN_NASA",
+      "credit": "NASA ART002E023506 (Artemis II Orion, 2026-04-02); see PHOTO_CREDIT.md",
+      "scope": "repo"
+    }
+  }
+}

@@ -28,7 +28,9 @@ jobs:
           python-version: '3.12'
       - run: |
           python -S -m iconcraft doctor > /tmp/doctor.json
-          python -S -c "import json; d = json.load(open('/tmp/doctor.json'))['design_system']; assert d['fonts']==17 and d['charts']==7 and d['export_presets']==7 and d['lint_rules']==16, d"
+          python -S -c "import json; d = json.load(open('/tmp/doctor.json'))['design_system']; assert d['fonts']==17 and d['charts']==7 and d['media']==9 and d['diagram_types']==8 and d['mcp_tools']==14 and d['agent_targets']==5 and d['export_presets']==7 and d['lint_rules']==16, d"
+      - run: python -S -m iconcraft mcp --self-test
+      - run: python -S -m iconcraft agent status
       - run: python -S -m unittest discover -s tests -v
       - run: python tools/offline_check.py
       - run: python -S -m iconcraft catalog search wave

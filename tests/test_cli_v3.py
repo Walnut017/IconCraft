@@ -123,7 +123,11 @@ class CliV3Tests(unittest.TestCase):
         self.assertEqual(ds["lint_rules"], 16)
         self.assertEqual(ds["charts"], 7)
         self.assertEqual(ds["export_presets"], 7)
-        self.assertEqual(ds["locked_files"], 32)
+        self.assertEqual(ds["locked_files"], 41)
+        self.assertEqual(ds["media"], 9)
+        self.assertEqual(ds["diagram_types"], 8)
+        self.assertEqual(ds["mcp_tools"], 14)
+        self.assertEqual(ds["agent_targets"], 5)
 
         comps = json.loads(run_cli("catalog", "components").stdout)
         self.assertEqual(len(comps["components"]), 18)

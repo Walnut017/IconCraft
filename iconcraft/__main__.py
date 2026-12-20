@@ -83,6 +83,13 @@ def _register_catalog(subs, recipes: tuple[str, ...], font_modes: tuple[str, ...
 
     cat_subs.add_parser("presets", help="List 7 multi-medium export canvas presets")
 
+    p_media = cat_subs.add_parser("media", help="List local textures, backdrops, and photos (including user media)")
+    p_media.add_argument("--category", default=None)
+    p_media.add_argument("--preview", default=None, help="Media ID to emit as RFC 2397 data URI")
+
+    cat_subs.add_parser("diagrams", help="List built-in and registered plugin diagram types, shapes, and styles")
+    cat_subs.add_parser("agents", help="Show mainstream AI agent compatibility status and MCP tool inventory")
+
 
 def run():
     from . import assets
@@ -110,6 +117,9 @@ def run():
     p_bundle = subs.add_parser("bundle", help="Emit tree-shaken CSS, fonts, components, shapes, and vendor tags")
     p_bundle.add_argument("--theme", choices=recipes, default="apple-minimal")
     p_bundle.add_argument("--font-mode", choices=font_modes, default=None)
+    p_bundle.add_argument("--display-font", default=None)
+    p_bundle.add_argument("--heading-font", default=None)
+    p_bundle.add_argument("--body-font", default=None)
     p_bundle.add_argument("--icons", nargs="*", default=())
     p_bundle.add_argument("--shapes", nargs="*", default=())
     p_bundle.add_argument("--components", nargs="*", default=())
@@ -134,6 +144,10 @@ def run():
     p_export.add_argument("--preset", default=None, help="Canvas preset override (e.g. slide-16x9, social-3x4, wechat-article)")
     p_export.add_argument("--theme", choices=recipes, default=None, help="Theme override")
     p_export.add_argument("--font-mode", choices=font_modes, default=None, help="Typography mode override")
+    p_export.add_argument("--display-font", default=None, help="Override display font slot")
+    p_export.add_argument("--heading-font", default=None, help="Override heading font slot")
+    p_export.add_argument("--body-font", default=None, help="Override body font slot")
+    p_export.add_argument("--pptx-mode", choices=("image", "editable"), default="image", help="PPTX output mode (image snapshot or editable DrawingML)")
     p_export.add_argument("--scale", type=int, choices=(2, 3), default=None, help="Raster DPI scale (2 or 3)")
 
     p_lint = subs.add_parser("lint", help="Lint HTML/SVG outputs against IconCraft IC001-IC012 + browser IC101-IC104 rules")
@@ -146,6 +160,83 @@ def run():
     imp = subs.add_parser("import-svg", help="Validate and import a local SVG into ~/.iconcraft/custom")
     imp.add_argument("source", type=Path)
     imp.add_argument("--name", required=True)
+
+    p_ingest = subs.add_parser("ingest", help="Hot-swap local icons, shapes, fonts, media, or Iconify packs into ICONCRAFT_HOME (~/.iconcraft)")
+    ing_subs = p_ingest.add_subparsers(dest="ingest_kind", required=True)
+
+    ing_icon = ing_subs.add_parser("icon", help="Ingest a single SVG icon")
+    ing_icon.add_argument("source", type=Path)
+    ing_icon.add_argument("--name", default=None)
+    ing_icon.add_argument("--label", default="")
+    ing_icon.add_argument("--terms", nargs="*", default=())
+    ing_icon.add_argument("--preserve-colors", action="store_true")
+    ing_icon.add_argument("--overwrite", action="store_true")
+
+    ing_shape = ing_subs.add_parser("shape", help="Ingest an external decorative SVG shape")
+    ing_shape.add_argument("source", type=Path)
+    ing_shape.add_argument("--name", default=None)
+    ing_shape.add_argument("--category", default="custom")
+    ing_shape.add_argument("--title", default="")
+    ing_shape.add_argument("--tags", nargs="*", default=())
+    ing_shape.add_argument("--scope", choices=("user", "repo"), default="user")
+    ing_shape.add_argument("--overwrite", action="store_true")
+
+    ing_font = ing_subs.add_parser("font", help="Ingest a local .woff2/.ttf/.otf font file")
+    ing_font.add_argument("source", type=Path)
+    ing_font.add_argument("--id", dest="font_id", default=None)
+    ing_font.add_argument("--label-zh", default="")
+    ing_font.add_argument("--category", default="sans-modern")
+    ing_font.add_argument("--weight", default=None)
+    ing_font.add_argument("--overwrite", action="store_true")
+
+    ing_media = ing_subs.add_parser("media", help="Ingest a PNG/JPG/WebP/SVG texture or photo")
+    ing_media.add_argument("source", type=Path)
+    ing_media.add_argument("--id", dest="media_id", default=None)
+    ing_media.add_argument("--category", default="photo")
+    ing_media.add_argument("--title", default="")
+    ing_media.add_argument("--tags", nargs="*", default=())
+    ing_media.add_argument("--license", dest="license_name", default="USER_REVIEW")
+    ing_media.add_argument("--credit", default="")
+    ing_media.add_argument("--scope", choices=("user", "repo"), default="user")
+    ing_media.add_argument("--overwrite", action="store_true")
+
+    ing_batch = ing_subs.add_parser("batch", help="Fault-tolerant recursive batch ingest of a directory")
+    ing_batch.add_argument("directory", type=Path)
+    ing_batch.add_argument("--kind", choices=("icon", "shape", "font", "media"), required=True)
+    ing_batch.add_argument("--category", default="custom")
+    ing_batch.add_argument("--scope", choices=("user", "repo"), default="user")
+    ing_batch.add_argument("--overwrite", action="store_true")
+
+    ing_ic = ing_subs.add_parser("iconify", help="Import an Iconify JSON pack into data/packs/")
+    ing_ic_src = ing_ic.add_mutually_exclusive_group(required=True)
+    ing_ic_src.add_argument("--file", type=Path, help="Local offline Iconify JSON file")
+    ing_ic_src.add_argument("--prefix", help="Iconify prefix to fetch explicitly (build-time only)")
+    ing_ic.add_argument("--pack-id", default=None)
+    ing_ic.add_argument("--version", default="1.0.0")
+    ing_ic.add_argument("--preserve-colors", action="store_true")
+
+    ing_list = ing_subs.add_parser("list", help="List user-ingested assets")
+    ing_list.add_argument("--kind", default=None)
+
+    ing_rm = ing_subs.add_parser("remove", help="Remove a user-ingested asset")
+    ing_rm.add_argument("kind", choices=("icon", "shape", "font", "media"))
+    ing_rm.add_argument("id")
+
+    p_mcp = subs.add_parser("mcp", help="Run the pure-stdlib JSON-RPC 2.0 MCP stdio server")
+    p_mcp.add_argument("--self-test", action="store_true", help="Run offline loopback protocol check and exit")
+
+    p_agent = subs.add_parser("agent", help="Manage Codex, Claude Code, Antigravity, WorkBuddy, and generic agent configs")
+    ag_subs = p_agent.add_subparsers(dest="agent_cmd", required=True)
+    ag_init = ag_subs.add_parser("init", help="Generate or idempotently merge agent skills & MCP configs")
+    ag_init.add_argument("--target", choices=("codex", "claude-code", "antigravity", "workbuddy", "generic", "all"), default="all")
+    ag_init.add_argument("--scope", choices=("project", "user"), default="project")
+    ag_init.add_argument("--dir", type=Path, default=None)
+    ag_init.add_argument("--no-mcp", action="store_true")
+    ag_init.add_argument("--non-portable", action="store_true", help="Embed absolute python3/repo paths (recommended for global user configs)")
+    ag_init.add_argument("--dry-run", action="store_true")
+    ag_status = ag_subs.add_parser("status", help="Inspect agent config readiness")
+    ag_status.add_argument("--dir", type=Path, default=None)
+    ag_subs.add_parser("manifest", help="Print machine-readable IconCraft capability manifest JSON")
 
     assets.register(subs)
 
@@ -164,6 +255,7 @@ def run():
 
     if args.action == "doctor":
         cat = Catalog()
+        from .ingest import list_user_assets
         from .registry import get_registry
         registry = get_registry()
         reg_check = registry.verify_all()
@@ -174,6 +266,7 @@ def run():
         from .html_engine.browser import detect_browser
 
         summary = reg_check["summary"]
+        user_assets = {k: len(v) for k, v in list_user_assets().items()}
         return {
             "version": VERSION,
             "revision": cat.revision,
@@ -189,7 +282,9 @@ def run():
                 "open_color_hues": len(scales_info["open_color_hues"]),
                 "open_props_groups": len([k for k in op if k != "_meta"]),
                 "shapes": summary["shapes"],
+                "media": summary["media"],
                 "charts": summary["charts"],
+                "diagram_types": summary["diagram_types"],
                 "export_presets": summary["export_presets"],
                 "components": summary["components"],
                 "css_layers": summary["css_layers"],
@@ -198,8 +293,11 @@ def run():
                 "xarrow_paths": summary["xarrow_paths"],
                 "annotations": summary["annotations"],
                 "vendor_bundles": summary["vendor_bundles"],
+                "mcp_tools": summary["mcp_tools"],
+                "agent_targets": summary["agent_targets"],
                 "vendor_verified": reg_check["ok"],
             },
+            "user_assets": user_assets,
             "system_fonts_detected": vault.detect_system_fonts(),
             "user_fonts_detected": sorted(vault.scan_user_fonts().keys()),
             "browser_renderer": detect_browser()[0],
@@ -323,6 +421,15 @@ def run():
             return registry.list_resources("charts")
         if kind == "presets":
             return registry.list_resources("presets")
+        if kind == "media":
+            if args.preview:
+                from .media_vault import media_data_uri
+                return media_data_uri(args.preview)
+            return registry.list_resources("media", category=args.category)
+        if kind == "diagrams":
+            return registry.list_resources("diagrams")
+        if kind == "agents":
+            return registry.list_resources("agents")
 
     if args.action == "export":
         from .export import export_artifact
@@ -333,6 +440,10 @@ def run():
             preset=args.preset,
             theme=args.theme,
             font_mode=args.font_mode,
+            display_font=args.display_font,
+            heading_font=args.heading_font,
+            body_font=args.body_font,
+            pptx_mode=args.pptx_mode,
             scale=args.scale,
         )
 
@@ -342,6 +453,9 @@ def run():
         b = registry.resolve_bundle(
             theme=args.theme,
             font_mode=args.font_mode,
+            display_font=args.display_font,
+            heading_font=args.heading_font,
+            body_font=args.body_font,
             icons=args.icons,
             shapes=args.shapes,
             components=args.components,
@@ -397,6 +511,65 @@ def run():
 
     if args.action == "import-svg":
         return import_svg(args.source, args.name)
+
+    if args.action == "ingest":
+        from .ingest import (
+            fetch_and_import_iconify,
+            import_iconify_json,
+            ingest_directory,
+            ingest_font,
+            ingest_icon,
+            ingest_media,
+            ingest_shape,
+            list_user_assets,
+            remove_user_asset,
+        )
+        ik = args.ingest_kind
+        if ik == "icon":
+            return ingest_icon(args.source, args.name, label=args.label, terms=args.terms, preserve_colors=args.preserve_colors, overwrite=args.overwrite)
+        if ik == "shape":
+            return ingest_shape(args.source, args.name, category=args.category, title=args.title, tags=args.tags, scope=args.scope, overwrite=args.overwrite)
+        if ik == "font":
+            fw = int(args.weight) if (args.weight and str(args.weight).isdigit()) else args.weight
+            return ingest_font(args.source, args.font_id, display_name_zh=args.label_zh, category=args.category, weight=fw, overwrite=args.overwrite)
+        if ik == "media":
+            return ingest_media(args.source, args.media_id, category=args.category, title=args.title, tags=args.tags, license_name=args.license_name, credit=args.credit, scope=args.scope, overwrite=args.overwrite)
+        if ik == "batch":
+            return ingest_directory(args.directory, args.kind, category=args.category, scope=args.scope, overwrite=args.overwrite)
+        if ik == "iconify":
+            if args.file:
+                return import_iconify_json(args.file, pack_id=args.pack_id, version=args.version, preserve_colors=args.preserve_colors)
+            return fetch_and_import_iconify(args.prefix, pack_id=args.pack_id, preserve_colors=args.preserve_colors)
+        if ik == "list":
+            return list_user_assets(args.kind)
+        if ik == "remove":
+            return remove_user_asset(args.kind, args.id)
+
+    if args.action == "mcp":
+        from .agents.mcp_server import self_test, serve_stdio
+        if args.self_test:
+            rep = self_test()
+            if not rep.get("ok"):
+                print(dump(rep), file=sys.stderr)
+                sys.exit(2)
+            return rep
+        sys.exit(serve_stdio())
+
+    if args.action == "agent":
+        from .agents import agent_status, build_capability_manifest, init_agent_configs
+        if args.agent_cmd == "init":
+            return init_agent_configs(
+                args.target,
+                scope=args.scope,
+                target_dir=args.dir,
+                with_mcp=not args.no_mcp,
+                dry_run=args.dry_run,
+                portable=not args.non_portable,
+            )
+        if args.agent_cmd == "status":
+            return agent_status(args.dir)
+        if args.agent_cmd == "manifest":
+            return build_capability_manifest()
 
     raise Problem("INVALID_ACTION", str(args.action))
 

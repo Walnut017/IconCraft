@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from iconcraft.catalog import namespace_svg_ids, validate_svg_v2
+from iconcraft.paths import user_shapes_dir
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 _SHAPES_DIR = _REPO_ROOT / "design_system" / "shapes"
@@ -626,12 +627,36 @@ def _sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def load_shape_registry(shapes_dir: Path | None = None) -> dict[str, Any]:
+def load_shape_registry(shapes_dir: Path | None = None, *, include_user: bool = True) -> dict[str, Any]:
     sdir = shapes_dir or _SHAPES_DIR
     reg_path = sdir / "registry.json"
-    if not reg_path.is_file():
-        return {"schema_version": 1, "shapes": {}}
-    return json.loads(reg_path.read_text(encoding="utf8"))
+    if reg_path.is_file():
+        reg = json.loads(reg_path.read_text(encoding="utf8"))
+    else:
+        reg = {"schema_version": 1, "count": 0, "categories": [], "shapes": {}}
+    shapes = dict(reg.get("shapes", {}))
+    if include_user and shapes_dir is None:
+        user_dir = user_shapes_dir()
+        user_reg_path = user_dir / "registry.json"
+        if user_reg_path.is_file():
+            try:
+                user_reg = json.loads(user_reg_path.read_text(encoding="utf8"))
+                for sid, meta in user_reg.get("shapes", {}).items():
+                    key = sid if sid.startswith("user/") else f"user/{sid}"
+                    entry = dict(meta)
+                    entry["id"] = key
+                    entry["scope"] = "user"
+                    entry["_base_dir"] = str(user_dir.resolve())
+                    shapes[key] = entry
+            except Exception:
+                pass
+    cats = sorted({v.get("category", "custom") for v in shapes.values()})
+    return {
+        "schema_version": reg.get("schema_version", 1),
+        "count": len(shapes),
+        "categories": cats,
+        "shapes": shapes,
+    }
 
 
 def load_shape(
@@ -642,28 +667,43 @@ def load_shape(
     opacity: float | None = None,
     verify: bool = True,
     namespace: str | None = None,
+    include_user: bool = True,
 ) -> str:
-    """Load a curated SVG decoration from design_system/shapes/ with SHA-256 check."""
-    reg = load_shape_registry()
+    """Load a curated SVG decoration from design_system/shapes/ or ICONCRAFT_HOME/shapes/ with SHA-256 check."""
+    reg = load_shape_registry(include_user=include_user)
     shapes = reg.get("shapes", {})
     if shape_id not in shapes:
         raise KeyError(f"Unknown shape {shape_id!r}. Available: {sorted(shapes)}")
     meta = shapes[shape_id]
-    rel_file = meta["file"]  # e.g. "shapes/waves-hero.svg"
-    svg_path = _REPO_ROOT / "design_system" / rel_file
-    if not svg_path.is_file():
-        raise FileNotFoundError(f"Shape SVG missing on disk: {svg_path}")
-
-    raw = svg_path.read_bytes()
-    if verify and _MANIFEST_LOCK.is_file():
-        lock = json.loads(_MANIFEST_LOCK.read_text(encoding="utf8"))
-        expected = lock.get("files", {}).get(rel_file, {}).get("sha256")
-        if expected:
+    rel_file = meta["file"]
+    is_user = meta.get("scope") == "user" or shape_id.startswith("user/")
+    if is_user:
+        base_dir = Path(meta.get("_base_dir") or user_shapes_dir())
+        svg_path = base_dir / rel_file
+        if not svg_path.is_file() or not svg_path.resolve().is_relative_to(base_dir.resolve()):
+            raise FileNotFoundError(f"User shape SVG missing on disk: {svg_path}")
+        raw = svg_path.read_bytes()
+        expected = meta.get("sha256")
+        if verify and expected:
             actual = _sha256_bytes(raw)
             if actual != expected:
                 raise ValueError(
-                    f"Integrity check failed for {rel_file}: expected {expected}, got {actual}"
+                    f"Integrity check failed for user shape {shape_id}: expected {expected}, got {actual}"
                 )
+    else:
+        svg_path = _REPO_ROOT / "design_system" / rel_file
+        if not svg_path.is_file():
+            raise FileNotFoundError(f"Shape SVG missing on disk: {svg_path}")
+        raw = svg_path.read_bytes()
+        if verify and _MANIFEST_LOCK.is_file():
+            lock = json.loads(_MANIFEST_LOCK.read_text(encoding="utf8"))
+            expected = lock.get("files", {}).get(rel_file, {}).get("sha256")
+            if expected:
+                actual = _sha256_bytes(raw)
+                if actual != expected:
+                    raise ValueError(
+                        f"Integrity check failed for {rel_file}: expected {expected}, got {actual}"
+                    )
 
     svg = raw.decode("utf8")
     def_primary = meta.get("default_primary", "#2563eb")

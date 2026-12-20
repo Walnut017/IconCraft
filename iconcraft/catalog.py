@@ -107,7 +107,7 @@ class _LazyAssetMap(Mapping):
 
 
 class Catalog:
-    def __init__(self, root: Path = DATA):
+    def __init__(self, root: Path = DATA, *, include_user: bool = True):
         self.root = Path(root)
         lock_bytes = (self.root / "lock.json").read_bytes()
         self.revision = digest(lock_bytes)
@@ -208,9 +208,66 @@ class Catalog:
                 self.assets._ensure_pack(family)
 
         self.notices = _LazyNoticeMap(eager_notices, ensure_notice)
+        self.user_packs: dict[str, dict] = {}
         self.assets = _LazyAssetMap(eager_assets, lazy_keys, load_notice_and_pack)
         self.icons = self.assets
         self._inverted_index = None
+        if include_user:
+            self._load_user_icons()
+
+    def _load_user_icons(self) -> None:
+        from .paths import user_custom_dir, user_icons_dir
+
+        for folder, prefix in ((user_icons_dir(), "user"), (user_custom_dir(), "custom")):
+            if not folder.is_dir():
+                continue
+            reg_map: dict[str, dict] = {}
+            reg_path = folder / "registry.json"
+            if reg_path.is_file():
+                try:
+                    reg_map = json.loads(reg_path.read_text("utf8")).get("icons", {})
+                except Exception:
+                    reg_map = {}
+            count = 0
+            for svg_path in sorted(folder.glob("*.svg")):
+                stem = svg_path.stem
+                uid = f"{prefix}/{stem}"
+                if uid in self.assets._eager:
+                    continue
+                try:
+                    svg_text = svg_path.read_text("utf8")
+                    meta = reg_map.get(stem, {})
+                    label = str(meta.get("label") or stem)
+                    raw_terms = list(meta.get("terms") or [stem, label])
+                    terms = tuple(dict.fromkeys([stem, label, *raw_terms]))
+                    self.assets._eager[uid] = Icon(uid, label, terms, svg_text)
+                    self.assets._all_uids.add(uid)
+                    self.labels.setdefault(stem, label)
+                    cur_t = self.index_terms.setdefault(stem, [])
+                    for tv in terms:
+                        if tv not in cur_t:
+                            cur_t.append(tv)
+                    self.metadata[uid] = {
+                        "package": f"local/{prefix}",
+                        "version": "user",
+                        "license": str(meta.get("license") or "USER_REVIEW"),
+                        "native_style": "outline",
+                        "viewBox": str(meta.get("viewBox") or "0 0 24 24"),
+                    }
+                    count += 1
+                except Exception:
+                    continue
+            if count > 0:
+                self.user_packs[prefix] = {"count": count, "license": "USER_REVIEW"}
+                self.packs[prefix] = {
+                    "package": f"local/{prefix}",
+                    "version": "user",
+                    "license": "USER_REVIEW",
+                    "native_style": "outline",
+                    "viewBox": "0 0 24 24",
+                    "count": count,
+                }
+                self.notices._eager[prefix] = f"User-supplied local icons from {folder}"
 
     def get_inverted_index(self) -> dict[str, list[str]]:
         """Build and cache a compact bilingual inverted token index over all 21,000+ icon keys."""
@@ -255,19 +312,20 @@ _XLINK = "{http://www.w3.org/1999/xlink}href"
 _SHAPES = set("svg g path circle ellipse rect line polyline polygon".split())
 _DEFS = set(
     (
-        "defs linearGradient radialGradient stop clipPath mask filter "
-        "feGaussianBlur feDropShadow feOffset feColorMatrix feMerge feMergeNode feTurbulence"
+        "defs linearGradient radialGradient stop clipPath mask filter pattern "
+        "feGaussianBlur feDropShadow feOffset feColorMatrix feMerge feMergeNode "
+        "feTurbulence feComponentTransfer feFuncA"
     ).split()
 )
 _PAINT = set("fill stroke color flood-color stop-color".split())
-_PROVENANCE_ATTRS = {"data-ic-asset", "data-ic-primitive", "data-ic-shape"}
+_PROVENANCE_ATTRS = {"data-ic-asset", "data-ic-primitive", "data-ic-shape", "data-ic-media"}
 _ATTR = set(
     (
         "viewBox width height x y x1 y1 x2 y2 cx cy r rx ry fx fy fr d points transform "
         "opacity fill-opacity stroke-opacity stroke-width stroke-linecap stroke-linejoin "
         "stroke-dasharray stroke-dashoffset stroke-miterlimit fill-rule clip-rule "
-        "gradientUnits gradientTransform spreadMethod offset stop-opacity "
-        "filterUnits stdDeviation flood-opacity in in2 result dx dy type values "
+        "gradientUnits gradientTransform patternUnits spreadMethod offset stop-opacity "
+        "filterUnits stdDeviation flood-opacity in in2 result dx dy type values slope "
         "baseFrequency numOctaves stitchTiles seed marker-end marker-start "
         "maskUnits clipPathUnits preserveAspectRatio font-size font-weight font-family "
         "text-anchor dominant-baseline letter-spacing vector-effect class"

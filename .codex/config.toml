@@ -1,0 +1,3 @@
+[mcp_servers.iconcraft]
+command = "python3"
+args = ["-S", "-m", "iconcraft", "mcp"]

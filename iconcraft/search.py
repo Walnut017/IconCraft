@@ -86,6 +86,14 @@ def _search_super_packs(cat, q: str, family: str, weight: str | None, top: int) 
         target_packs = [p for p in target_packs if cat.packs[p].get("native_style") == weight]
 
     pack_key_sets = {p: set(cat.assets._lazy_keys.get(p, ())) for p in target_packs}
+    # Merge eagerly loaded user/custom icons (~/.iconcraft/icons & ~/.iconcraft/custom)
+    for uid in cat.assets._eager:
+        if "/" in uid:
+            pk, ik = uid.split("/", 1)
+            if pk in pack_key_sets:
+                pack_key_sets[pk].add(ik)
+                if q_slug == ik or q in ik:
+                    candidate_keys[ik] += 6
     scored = []
     for key, hit_count in candidate_keys.most_common(400):
         label = cat.labels.get(key, key)

@@ -63,6 +63,7 @@ class CompiledDocument:
     slide_notes: list[str] = field(default_factory=list)
     needs_local_scripts: bool = False
     wait_selector: str | None = None
+    source_spec: dict[str, Any] | None = None
 
 
 def _esc(val: Any) -> str:
@@ -316,14 +317,90 @@ def _render_block(
         svg = resolved_shapes.get(sid, "")
         return f'<div class="ic-shape-slot" style="width:100%;line-height:0;">{svg}</div>'
 
+    if btype == "diagram":
+        from pathlib import Path as _Path
+        import json as _json
+        from ..catalog import namespace_svg_ids
+        from ..diagrams import (
+            is_mermaid_sequence,
+            mermaid_sequence_to_diagram_spec,
+            mermaid_to_diagram_spec,
+            normalize_diagram_spec,
+            render_diagram_svg,
+        )
+        theme_name = str(block.get("style") or getattr(theme, "name", None) or "apple-minimal")
+        if block.get("mermaid"):
+            mm_text = str(block["mermaid"])
+            title_hint = str(block.get("title") or "")
+            if is_mermaid_sequence(mm_text):
+                raw_dspec = mermaid_sequence_to_diagram_spec(
+                    mm_text,
+                    title=title_hint or "Sequence",
+                    style=theme_name,
+                    diagram_style=str(block.get("diagram_style") or "xyflow-modern"),
+                )
+            else:
+                raw_dspec = mermaid_to_diagram_spec(
+                    mm_text,
+                    title=title_hint or "Flow",
+                    style=theme_name,
+                    diagram_style=str(block.get("diagram_style") or "xyflow-modern"),
+                )
+                if block.get("diagram_type"):
+                    raw_dspec["diagram_type"] = str(block["diagram_type"])
+        elif isinstance(block.get("spec"), dict):
+            raw_dspec = dict(block["spec"])
+            raw_dspec.setdefault("style", theme_name)
+        elif block.get("spec_path"):
+            sp = _Path(str(block["spec_path"]))
+            raw_dspec = _json.loads(sp.read_text("utf8"))
+            raw_dspec.setdefault("style", theme_name)
+        else:
+            raise ValueError("diagram block requires 'mermaid', 'spec', or 'spec_path'")
+        norm_dspec = normalize_diagram_spec(raw_dspec)
+        slot_id = "dg_" + hashlib.sha1(repr(block).encode("utf8")).hexdigest()[:8]
+        svg, _, _, _ = render_diagram_svg(norm_dspec, cat=registry.catalog, slot=slot_id)
+        svg = namespace_svg_ids(svg, slot_id)
+        if "data-ic-primitive=" not in svg and "data-ic-shape=" not in svg and "data-ic-asset=" not in svg:
+            svg = svg.replace("<svg ", f'<svg data-ic-primitive="diagram/{_esc(norm_dspec["diagram_type"])}" ', 1)
+        cap = f'<figcaption class="ic-diagram-caption">{_esc(block["caption"])}</figcaption>' if block.get("caption") else ""
+        return f'<figure class="ic-diagram-frame" data-ic-diagram="{_esc(norm_dspec["diagram_type"])}">{svg}{cap}</figure>'
+
+    if btype == "media":
+        from ..media_vault import media_img_tag
+        media_id = str(block.get("media") or block.get("id") or "")
+        if not media_id:
+            raise ValueError("media block requires 'media' or 'id'")
+        alt = str(block.get("alt") or block.get("caption") or media_id)
+        fit = str(block.get("fit") or "cover")
+        radius = str(block.get("radius") or "var(--radius-md, 12px)")
+        height = block.get("height")
+        h_css = f"height:{int(height)}px;" if isinstance(height, (int, float)) else "width:100%;"
+        img_style = f"width:100%;{h_css}object-fit:{fit};border-radius:{radius};display:block;"
+        tag = media_img_tag(media_id, alt=alt, cls="ic-media-img", style=img_style)
+        cap = f'<figcaption class="ic-media-caption">{_esc(block["caption"])}</figcaption>' if block.get("caption") else ""
+        return f'<figure class="ic-media-frame">{tag}{cap}</figure>'
+
     if btype == "html":
         return str(block.get("html", ""))
 
     raise ValueError(f"Unsupported spec block type: {btype!r}")
 
 
-def _layout_css(preset: CanvasPreset) -> str:
+def _layout_css(preset: CanvasPreset, *, backdrop_uri: str | None = None, tile_backdrop: bool = False) -> str:
     h_rule = f"height:{preset.height}px;min-height:{preset.height}px;overflow:hidden;" if preset.is_fixed_height else "min-height:100vh;"
+    if backdrop_uri and tile_backdrop:
+        bg_rule = (
+            f"background-color: var(--canvas-bg); background-image: url('{backdrop_uri}'); "
+            "background-size: auto; background-position: top left; background-repeat: repeat;"
+        )
+    elif backdrop_uri:
+        bg_rule = (
+            f"background-color: var(--canvas-bg); background-image: url('{backdrop_uri}'); "
+            "background-size: cover; background-position: center; background-repeat: no-repeat;"
+        )
+    else:
+        bg_rule = "background: var(--canvas-bg);"
     return (
         "<style data-ic-export=\"1\">\n"
         "*, *::before, *::after { box-sizing: border-box; }\n"
@@ -332,7 +409,7 @@ def _layout_css(preset: CanvasPreset) -> str:
         "body { display: flex; flex-direction: column; align-items: center; }\n"
         f".ic-stage-canvas {{ width: {preset.width}px; max-width: 100%; {h_rule} "
         f"padding: {preset.padding_px}px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; "
-        "background: var(--canvas-bg); }\n"
+        f"{bg_rule} }}\n"
         ".ic-stage-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; "
         "padding-bottom: 14px; border-bottom: 1px solid var(--border-hairline); }\n"
         ".ic-stage-header-copy { min-width: 0; flex: 1 1 auto; }\n"
@@ -345,8 +422,10 @@ def _layout_css(preset: CanvasPreset) -> str:
         ".ic-stage-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 20px; min-height: 0; }\n"
         ".ic-stage-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; "
         "padding-top: 10px; border-top: 1px solid var(--border-hairline); font-size: 12px; color: var(--ink-muted-canvas, var(--ink-secondary)); }\n"
-        ".ic-chart-frame svg { width: 100%; height: auto; display: block; }\n"
-        ".ic-chart-frame svg text { font-synthesis: none; }\n"
+        ".ic-chart-frame svg, .ic-diagram-frame svg { width: 100%; height: auto; display: block; }\n"
+        ".ic-chart-frame svg text, .ic-diagram-frame svg text { font-synthesis: none; }\n"
+        ".ic-diagram-frame, .ic-media-frame { margin: 0; width: 100%; }\n"
+        ".ic-diagram-caption, .ic-media-caption { margin-top: 6px; font-size: 12px; color: var(--ink-secondary); text-align: center; }\n"
         "</style>"
     )
 
@@ -410,6 +489,9 @@ def compile_spec(
     preset_override: str | None = None,
     theme_override: str | None = None,
     font_mode_override: str | None = None,
+    display_font_override: str | None = None,
+    heading_font_override: str | None = None,
+    body_font_override: str | None = None,
     registry: DesignRegistry | None = None,
 ) -> CompiledDocument:
     """Compile a PageSpec or multi-slide DeckSpec JSON dictionary into self-contained HTML."""
@@ -425,6 +507,9 @@ def compile_spec(
     preset = get_preset(preset_override or str(spec.get("preset") or default_preset))
     theme_name = str(theme_override or spec.get("theme") or "apple-minimal")
     font_mode = font_mode_override or spec.get("font_mode")
+    display_font = display_font_override or spec.get("display_font")
+    heading_font = heading_font_override or spec.get("heading_font")
+    body_font = body_font_override or spec.get("body_font")
     doc_title = str(spec.get("title") or ("IconCraft Deck" if is_deck else "IconCraft Page"))
 
     acc: dict[str, Any] = {
@@ -443,14 +528,26 @@ def compile_spec(
     bundle = reg.resolve_bundle(
         theme=theme_name,
         font_mode=font_mode,
+        display_font=display_font,
+        heading_font=heading_font,
+        body_font=body_font,
         shapes=sorted(set(acc["shapes"])),
         components=sorted(acc["components"]),
         include_ui_css=True,
         include_prose=bool(acc["include_prose"]),
         include_display=bool(acc["include_display"]),
     )
+    backdrop_id = spec.get("backdrop")
+    backdrop_uri: str | None = None
+    if backdrop_id:
+        from ..media_vault import media_data_uri
+        backdrop_uri = media_data_uri(str(backdrop_id))
     head_assets = bundle.render_head()
-    css_layout = _layout_css(preset)
+    css_layout = _layout_css(
+        preset,
+        backdrop_uri=backdrop_uri,
+        tile_backdrop=bool(backdrop_id and str(backdrop_id).startswith("texture/")),
+    )
 
     if not is_deck:
         inner = _render_canvas_inner(
@@ -475,6 +572,7 @@ def compile_spec(
             slide_htmls=[full_html],
             slide_titles=[doc_title],
             slide_notes=[str(spec.get("notes", ""))],
+            source_spec=spec,
         )
 
     slide_htmls: list[str] = []
@@ -499,7 +597,17 @@ def compile_spec(
         slide_titles.append(sl_title)
         slide_notes.append(str(sl.get("notes", "")))
         slide_inners.append(inner)
-        slide_htmls.append(_wrap_html_doc(sl_title, head_assets, css_layout, inner))
+        sl_backdrop = sl.get("backdrop")
+        if sl_backdrop and sl_backdrop != backdrop_id:
+            from ..media_vault import media_data_uri
+            sl_css = _layout_css(
+                preset,
+                backdrop_uri=media_data_uri(str(sl_backdrop)),
+                tile_backdrop=str(sl_backdrop).startswith("texture/"),
+            )
+        else:
+            sl_css = css_layout
+        slide_htmls.append(_wrap_html_doc(sl_title, head_assets, sl_css, inner))
 
     page_h = preset.height if preset.is_fixed_height else 1754
     print_extra = (
@@ -526,6 +634,7 @@ def compile_spec(
         slide_htmls=slide_htmls,
         slide_titles=slide_titles,
         slide_notes=slide_notes,
+        source_spec=spec,
     )
 
 

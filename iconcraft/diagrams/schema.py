@@ -81,11 +81,18 @@ def normalize_diagram_spec(spec: dict) -> dict:
         data["brand"] = palette.strip().upper()
 
     diagram_type = data.setdefault("diagram_type", "layered-arch")
-    if diagram_type not in DIAGRAM_TYPES:
+    from .registry import (
+        registered_diagram_styles,
+        registered_diagram_types,
+        registered_node_shapes,
+    )
+    allowed_types = registered_diagram_types()
+    if diagram_type not in allowed_types:
         raise ValueError(f"Invalid diagram_type: {diagram_type}")
 
     diagram_style = data.setdefault("diagram_style", "xyflow-modern")
-    if diagram_style not in DIAGRAM_STYLES:
+    allowed_styles = registered_diagram_styles()
+    if diagram_style not in allowed_styles:
         raise ValueError(f"Invalid diagram_style: {diagram_style}")
 
     direction = data.setdefault("direction", "LR")
@@ -106,6 +113,7 @@ def normalize_diagram_spec(spec: dict) -> dict:
 
     nodes = []
     node_ids: set[str] = set()
+    allowed_shapes = registered_node_shapes()
     for raw_node in raw_nodes:
         if not isinstance(raw_node, dict) or (set(raw_node) - _NODE_KEYS):
             raise ValueError("Invalid node fields")
@@ -126,7 +134,7 @@ def normalize_diagram_spec(spec: dict) -> dict:
         if role not in NODE_ROLES:
             raise ValueError(f"Invalid node role: {role}")
         shape = node.setdefault("shape", "auto")
-        if shape not in NODE_SHAPES:
+        if shape not in allowed_shapes:
             raise ValueError(f"Invalid node shape: {shape}")
         for key in ("sublabel", "metric", "tag", "icon", "date"):
             if not isinstance(node[key], str):

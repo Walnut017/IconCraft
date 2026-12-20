@@ -25,9 +25,45 @@
       "sha256": "b3ba8388c8c61662e845764870e805d71b0cc8df3d13cf5aa389cc7e9eeab9f2",
       "bytes": 451
     },
+    "media/backdrop-aurora-mesh-dark.svg": {
+      "sha256": "90b2eb4e60d2a4904a709762232640ed3acc85c68cd87632142de79ef42964bd",
+      "bytes": 1416
+    },
+    "media/backdrop-aurora-mesh-light.svg": {
+      "sha256": "898ec71fb07a1a46039f6287160303d5c01ce1acc65cee62e6acd6bc03616e05",
+      "bytes": 1452
+    },
+    "media/backdrop-editorial-vignette.svg": {
+      "sha256": "f569471564eca6f7cdb5306583a76287446548dc55375ecc783c9c00c659c628",
+      "bytes": 878
+    },
+    "media/backdrop-glass-prism.svg": {
+      "sha256": "a0418a23a079e97e8bdb1f8f718de6c34debc91acb0605ee17f62535f50bc0ac",
+      "bytes": 1536
+    },
     "media/nasa_earth.jpg": {
       "sha256": "968fce4cd06bc03da47e11f87d7d07a8380f5ac197f34e643bbbcf89c3709139",
       "bytes": 86019
+    },
+    "media/registry.json": {
+      "sha256": "cbe00bfcc35a1afec8cbe09285c3713a1d20f42f1b6b555c7d203565ecb88cc7",
+      "bytes": 5266
+    },
+    "media/texture-blueprint-grid.svg": {
+      "sha256": "126936b18f2e80d35a7e35f948eedc1b4b230b7d209ee2e9b4b77d6dbbcd4f45",
+      "bytes": 1054
+    },
+    "media/texture-dot-matrix-card.svg": {
+      "sha256": "173dad425d82a1cb0456e772a98bd55741029a87c1ddf9dd1ae993818d9a7d30",
+      "bytes": 665
+    },
+    "media/texture-linen-paper.svg": {
+      "sha256": "3f71c361ea6648b1198f643606d341238adca54fbd02506a99077fe61589793b",
+      "bytes": 909
+    },
+    "media/texture-xuan-speckle.svg": {
+      "sha256": "c5077f8b39738381679c2b271aa9dcb2aacde984f94642fdf6e20fa6ffa3954d",
+      "bytes": 10907
     },
     "shapes/accent-blob-organic.svg": {
       "sha256": "59e36a36499ad2cd41ebfd46b07c2de08c52d97ed5072f100f67d8badf94bff8",
