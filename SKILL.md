@@ -5,7 +5,7 @@ description: Offline-first visual design OS for AI agents (Codex, Claude Code, A
 
 # IconCraft v4.0 · Agent Operating Guide
 
-Run commands from the repository root (`python3 -m iconcraft ...`), use the zero-loss MCP v4 server (`python3 -S -m iconcraft mcp`), or import `iconcraft` in Python. Always deliver assets strictly **offline** (zero `https://` CDNs, fonts, or unverified third-party assets).
+Run commands from the repository root (`python3 -m iconcraft ...`), install globally via zero-dep NPX (`npx -y github:Walnut017/IconCraft`), use the zero-loss MCP v4 server, or import `iconcraft` in Python. Always deliver assets strictly **offline** (zero `https://` CDNs, fonts, or unverified third-party assets).
 
 ## 3-Step Golden Workflow (Recommended)
 

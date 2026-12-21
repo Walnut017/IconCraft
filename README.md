@@ -47,17 +47,46 @@ python3 -m iconcraft review build/out --out build/out/review.html
 
 ---
 
-## 接入主流 AI Agent（Codex / Claude Code / Antigravity / WorkBuddy / 通用 LLM）
+## 接入主流 AI Agent（一键 NPX 满血容错安装）
 
-仓库根目录已内置**可移植、无硬编码路径**的主流智能体配置与纯标准库 JSON-RPC 2.0 Stdio MCP v4 服务（`python3 -S -m iconcraft mcp`，协议 `2025-06-18`，**17 个类型化工具**与 **10 个静态 `iconcraft://` 资源** + 动态 `iconcraft://store/...` `ResourceLink` 回填）：
+仓库内置**零 npm 运行时依赖**的纯 Node.js 18+ 安装器（[`package.json`](package.json) · [`bin/iconcraft.mjs`](bin/iconcraft.mjs)），支持 Codex、WorkBuddy/CodeBuddy、Claude Code、Antigravity、Cursor 与通用 LLM 一键无交互满血接入：
 
-| 智能体 | 仓库内置配置文件 | 接入能力 |
+- **全自动环境与依赖闭环**：自动探测 Python 3.11+（macOS/Linux/Windows，过滤旧版 3.9 与微软商店空桩，缺失时可自动调用 `uv`）→ 创建 `~/.iconcraft/runtime/venv --system-site-packages`（免 PEP 668 报错且复用本机已有库）→ 原子落盘全部离线资产仓（41 个 SHA-256 锁定文件、`21,393` 图标、`17` 字体、`18` 形状、`9` 纹理）→ 按需多镜像回退安装 `playwright` / `Pillow` / Chromium（国内自动回退清华/阿里/npmmirror 源）。
+- **满血 MCP 入口（修复 `-S` 屏蔽依赖问题）**：自动写入的 MCP 配置指向托管 venv Python（**不加 `-S`**），并显式注入 `PYTHONPATH`、`ICONCRAFT_HOME`、`PYTHONUTF8=1`、`PYTHONNOUSERSITE=1`，确保 Agent 内可直接启用 **DOM 实测可编辑 PPTX v2、2×/3× PNG/PDF 与 `IC101–IC106` 浏览器质检**。
+- **原子安全合并与 5 点自检**：写入前自动校验并保留已有 `mcpServers` 与 `AGENTS.md` 内容，遇到损坏 JSON 自动备份为 `.iconcraft.bak.*`；安装结束自动执行 `doctor`、`mcp --self-test`、渲染能力分层与配置回读验证。
+
+```sh
+# 一键全局满血安装（自动配置全部主流 Agent，默认非交互可直接交由 AI Agent 执行）
+npx -y github:Walnut017/IconCraft
+
+# 仅安装给 Codex 与 WorkBuddy（双写 ~/.workbuddy 与 ~/.codebuddy）
+npx -y github:Walnut017/IconCraft --agents codex,workbuddy
+
+# 仅写入当前项目目录（可与用户级叠加：--scope both）
+npx -y github:Walnut017/IconCraft --scope project --dir /path/to/your/project
+
+# 离线 / 弱网 / 纯标准库内核模式（零下载、零阻断）
+npx -y github:Walnut017/IconCraft --offline --core-only
+
+# 从本地离线包安装（断网内网环境，npm 12+ 推荐使用 --package=）
+npx -y --package=./iconcraft-4.0.0.tgz iconcraft --offline --agents codex,workbuddy
+
+# 诊断 / 直接启动 MCP v4 Stdio 服务 / 安全卸载（默认保留 ~/.iconcraft 用户资产）
+npx -y github:Walnut017/IconCraft doctor
+npx -y github:Walnut017/IconCraft mcp
+npx -y github:Walnut017/IconCraft uninstall --agents all --scope user
+```
+
+仓库根目录同时内置**可移植、无硬编码路径**的项目级配置与纯标准库 MCP v4 服务（协议 `2025-06-18`，**17 个类型化工具**与 **10 个静态 `iconcraft://` 资源** + 动态 `iconcraft://store/...` `ResourceLink` 回填）：
+
+| 智能体 | 全局配置路径（NPX 默认） | 仓库内置项目级配置 |
 |---|---|---|
-| **OpenAI Codex** | `AGENTS.md` · `.codex/config.toml` · `.agents/skills/iconcraft/SKILL.md` · `openai.yaml` | Skill + MCP v4 + 项目规范 |
-| **Claude Code** | `CLAUDE.md` · `.mcp.json` · `.claude/skills/iconcraft/SKILL.md` · `.claude-plugin/plugin.json` | Plugin + Skill + MCP v4 + 规范 |
-| **Google Antigravity** | `.agents/mcp_config.json` · `.agents/skills/iconcraft/SKILL.md` | Skill + MCP v4 |
-| **WorkBuddy (CodeBuddy)** | `.workbuddy/mcp.json` · `.workbuddy/skills/iconcraft/SKILL.md` | Skill + MCP v4 |
-| **通用 / DeepSeek / Qwen** | `AGENTS.md` · [`SKILL.md`](SKILL.md) · `python3 -m iconcraft agent manifest` | CLI + JSON 清单 + MCP v4 |
+| **OpenAI Codex** | `~/.codex/config.toml` · `~/.agents/skills/iconcraft/` · `~/.codex/AGENTS.md` | `AGENTS.md` · `.codex/config.toml` · `.agents/skills/iconcraft/` |
+| **WorkBuddy / CodeBuddy** | `~/.workbuddy/{mcp.json,skills/iconcraft/}` + `~/.codebuddy/{mcp.json,skills/iconcraft/}` | `.workbuddy/{mcp.json,skills/iconcraft/}` |
+| **Claude Code** | `~/.claude.json` · `~/.claude/skills/iconcraft/` | `CLAUDE.md` · `.mcp.json` · `.claude/skills/iconcraft/` · `.claude-plugin/plugin.json` |
+| **Google Antigravity** | `~/.gemini/config/{mcp_config.json,skills/iconcraft/}`（如存在则同步 `antigravity` / `antigravity-cli`） | `.agents/mcp_config.json` · `.agents/skills/iconcraft/` |
+| **Cursor** | `~/.cursor/{mcp.json,skills/iconcraft/}` | `.cursor/{mcp.json,skills/iconcraft/}`（按需 `--agents cursor`） |
+| **通用 / DeepSeek / Qwen** | `~/.iconcraft/mcp-config.json` · `~/.agents/skills/iconcraft/` | `AGENTS.md` · [`SKILL.md`](SKILL.md) · `python3 -m iconcraft agent manifest` |
 
 ```sh
 python3 -m iconcraft agent status

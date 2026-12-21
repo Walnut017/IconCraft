@@ -1,0 +1,53 @@
+{
+  "name": "iconcraft",
+  "version": "4.0.0",
+  "description": "100% offline-first visual design OS & zero-loss MCP v4 orchestrator with fault-tolerant NPX installer for Codex, WorkBuddy/CodeBuddy, Claude Code, Antigravity & Cursor.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "iconcraft": "./bin/iconcraft.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {},
+  "files": [
+    "bin/",
+    "iconcraft/",
+    "design_system/",
+    "data/",
+    "requirements-render.txt",
+    "SKILL.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    ".mcp.json",
+    ".codex/",
+    ".agents/",
+    ".claude/",
+    ".claude-plugin/",
+    ".workbuddy/",
+    "!**/__pycache__/**",
+    "!**/*.pyc",
+    "!**/.DS_Store"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Walnut017/IconCraft.git"
+  },
+  "keywords": [
+    "iconcraft",
+    "mcp",
+    "design-system",
+    "offline",
+    "codex",
+    "workbuddy",
+    "codebuddy",
+    "claude-code",
+    "antigravity",
+    "cursor",
+    "pptx",
+    "icons",
+    "dtcg"
+  ]
+}

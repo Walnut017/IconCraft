@@ -1,10 +1,11 @@
 # IconCraft v4.0 — Repository Agent Instructions
 
 This repository is an **offline-first visual design system, middle-layer composer, and top-layer director**.
-All agents (Codex, Claude Code, Antigravity, WorkBuddy, DeepSeek, Qwen) should route design work through IconCraft's local vaults and zero-loss MCP v4 server (`python3 -S -m iconcraft mcp`).
+All agents (Codex, Claude Code, Antigravity, WorkBuddy/CodeBuddy, Cursor, DeepSeek, Qwen) should route design work through IconCraft's local vaults and zero-loss MCP v4 server.
 
 ## Quick Commands
 
+- One-command NPX full install (zero npm deps, isolated venv + Playwright/Chromium + all agent configs): `npx -y github:Walnut017/IconCraft`
 - Verify integrity & counts: `python3 -m iconcraft doctor`
 - **3-Step Golden Flow**:
   1. `python3 -m iconcraft plan outline.md --brand '#006B54' --out build/ir.json`

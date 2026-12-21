@@ -42,6 +42,7 @@ def build_capability_manifest() -> dict[str, Any]:
             "lint": "python3 -m iconcraft lint <file> [--browser] [--wechat] [--ooxml] [--strict]",
             "ingest": "python3 -m iconcraft ingest <icon|shape|font|media|batch|iconify|list|remove> ...",
             "agent": "python3 -m iconcraft agent <init|status|manifest> ...",
+            "npx_install": "npx -y github:Walnut017/IconCraft",
         },
         "agent_targets": {
             "codex": {"files": ["AGENTS.md", ".codex/config.toml", ".agents/skills/iconcraft/SKILL.md", ".agents/skills/iconcraft/agents/openai.yaml"]},
@@ -60,10 +61,16 @@ def _mcp_server_entry(*, portable: bool = True, repo_root: Path | None = None) -
             "args": ["-S", "-m", "iconcraft", "mcp"],
         }
     root = (repo_root or _REPO_ROOT).resolve()
+    # Omit -S for non-portable installs so Playwright/Pillow in venv/site-packages unlock full DOM PPTX v2 & IC101-IC106 lint.
     return {
         "command": sys.executable,
-        "args": ["-S", "-m", "iconcraft", "mcp"],
-        "env": {"PYTHONPATH": str(root)},
+        "args": ["-m", "iconcraft", "mcp"],
+        "env": {
+            "PYTHONPATH": str(root),
+            "PYTHONUTF8": "1",
+            "PYTHONIOENCODING": "utf-8",
+            "PYTHONNOUSERSITE": "1",
+        },
         "cwd": str(root),
     }
 
@@ -85,6 +92,9 @@ def _render_playbook_md(target_label: str) -> str:
         "- Pass `detail='index'` + `offset`/`limit` to browse vaults, or `detail='full'` / `resources/read(resource_uri)` only when raw CSS/SVG source bytes are explicitly required.\n"
         "- All 21,393+ icons, 17 fonts, 18 shapes, 9 media, 18 components, 14 archetypes, and 8 art directions remain **100% lossless and reachable**.\n"
         "- Manage custom brand palettes (W3C DTCG 2025.10) with `python3 -m iconcraft brand <init|list|show|export-dtcg|import-dtcg>` or pass `brand_ref='#RRGGBB'`.\n\n"
+        "## One-Command NPX Setup (Full Power)\n\n"
+        "- Install globally for Codex, WorkBuddy/CodeBuddy, Claude Code, Antigravity & Cursor: `npx -y github:Walnut017/IconCraft`\n"
+        "- Offline/air-gapped core: `npx -y github:Walnut017/IconCraft --offline --core-only`\n\n"
         "## Hard Rules\n\n"
         "- Never emit external URLs (`https://fonts.googleapis.com`, CDNs, remote `<img>` links).\n"
         "- Never hand-code complex icon `<path>` elements or uncalibrated hex text colors; resolve via `iconcraft_bundle` / `iconcraft_theme`.\n"
@@ -97,8 +107,9 @@ def _render_codex_agents_md() -> str:
     return (
         "# IconCraft v4.0 — Repository Agent Instructions\n\n"
         "This repository is an **offline-first visual design system, middle-layer composer, and top-layer director**.\n"
-        "All agents (Codex, Claude Code, Antigravity, WorkBuddy, DeepSeek, Qwen) should route design work through IconCraft's local vaults and zero-loss MCP v4 server (`python3 -S -m iconcraft mcp`).\n\n"
+        "All agents (Codex, Claude Code, Antigravity, WorkBuddy/CodeBuddy, Cursor, DeepSeek, Qwen) should route design work through IconCraft's local vaults and zero-loss MCP v4 server.\n\n"
         "## Quick Commands\n\n"
+        "- One-command NPX full install (zero npm deps, isolated venv + Playwright/Chromium + all agent configs): `npx -y github:Walnut017/IconCraft`\n"
         "- Verify integrity & counts: `python3 -m iconcraft doctor`\n"
         "- **3-Step Golden Flow**:\n"
         "  1. `python3 -m iconcraft plan outline.md --brand '#006B54' --out build/ir.json`\n"
@@ -167,6 +178,8 @@ def _merge_codex_toml(path: Path, server_entry: dict[str, Any], *, dry_run: bool
         f"command = {cmd}",
         f"args = [{args_str}]",
     ]
+    if "cwd" in server_entry or "env" in server_entry:
+        lines.append("startup_timeout_sec = 30")
     if "cwd" in server_entry:
         lines.append(f"cwd = {json.dumps(server_entry['cwd'])}")
     if "env" in server_entry and isinstance(server_entry["env"], dict):
@@ -175,11 +188,19 @@ def _merge_codex_toml(path: Path, server_entry: dict[str, Any], *, dry_run: bool
     block = "\n".join(lines) + "\n"
 
     prev = path.read_text("utf8") if path.is_file() else ""
-    pattern = re.compile(r"(?ms)^\[mcp_servers\.iconcraft\]\n.*?(?=^\[|\Z)")
-    if pattern.search(prev):
-        updated = pattern.sub(block + "\n", prev).rstrip() + "\n"
-    else:
-        updated = (prev.rstrip() + "\n\n" + block).lstrip()
+    out_lines: list[str] = []
+    skip = False
+    for raw_line in prev.splitlines():
+        m = re.match(r"^\s*\[([^\]]+)\]\s*$", raw_line)
+        if m:
+            hdr = m.group(1).strip()
+            skip = hdr == "mcp_servers.iconcraft" or hdr.startswith("mcp_servers.iconcraft.")
+            if skip:
+                continue
+        if not skip:
+            out_lines.append(raw_line)
+    cleaned = "\n".join(out_lines).rstrip()
+    updated = (cleaned + "\n\n" + block).lstrip() if cleaned else block
     if not dry_run:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(updated, encoding="utf8", newline="\n")

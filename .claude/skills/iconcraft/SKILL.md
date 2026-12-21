@@ -20,6 +20,11 @@ Use IconCraft's **100% offline, SHA-256 locked** design system instead of hand-c
 - All 21,393+ icons, 17 fonts, 18 shapes, 9 media, 18 components, 14 archetypes, and 8 art directions remain **100% lossless and reachable**.
 - Manage custom brand palettes (W3C DTCG 2025.10) with `python3 -m iconcraft brand <init|list|show|export-dtcg|import-dtcg>` or pass `brand_ref='#RRGGBB'`.
 
+## One-Command NPX Setup (Full Power)
+
+- Install globally for Codex, WorkBuddy/CodeBuddy, Claude Code, Antigravity & Cursor: `npx -y github:Walnut017/IconCraft`
+- Offline/air-gapped core: `npx -y github:Walnut017/IconCraft --offline --core-only`
+
 ## Hard Rules
 
 - Never emit external URLs (`https://fonts.googleapis.com`, CDNs, remote `<img>` links).
