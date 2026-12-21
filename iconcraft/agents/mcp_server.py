@@ -140,8 +140,14 @@ def _tool_theme(args: dict[str, Any]) -> dict[str, Any]:
             heading_font=str(heading_font) if heading_font else None,
             body_font=str(body_font) if body_font else None,
         )
-    if fmt == "json":
-        return {"theme": theme_name, "font_mode": t.font_mode, "tokens": json.loads(token_serialize.json_tokens(t))}
+    if fmt in ("json", "dtcg"):
+        tok_fmt = "dtcg" if fmt == "dtcg" else "flat"
+        return {
+            "theme": theme_name,
+            "font_mode": t.font_mode,
+            "format": tok_fmt,
+            "tokens": json.loads(token_serialize.json_tokens(t, format=tok_fmt)),
+        }
     css_text = token_serialize.css(
         t,
         include_primitives=bool(args.get("include_primitives", False)),
@@ -361,7 +367,7 @@ _TOOLS: list[tuple[dict[str, Any], Callable[[dict[str, Any]], dict[str, Any]]]] 
     ({"name": "iconcraft_describe", "description": "Return detailed metadata and Python usage snippet for any IconCraft resource ID.", "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}}, _tool_describe),
     ({"name": "iconcraft_list", "description": "List offline resources by kind (shapes, components, fonts, font_modes, themes, charts, diagrams, media, presets, arrows, annotations, agents).", "inputSchema": {"type": "object", "properties": {"kind": {"type": "string"}, "category": {"type": "string"}}}}, _tool_list),
     ({"name": "iconcraft_icons", "description": "Rank and retrieve cleaned SVG icons from the 21,393+ icon vault (including user/* icons).", "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}, "family": {"type": "string"}, "top": {"type": "integer"}, "include_svg": {"type": "boolean"}}, "required": ["query"]}}, _tool_icons),
-    ({"name": "iconcraft_theme", "description": "Generate WCAG AA calibrated ThemeTokens CSS or JSON with optional custom brand hex, font_mode, and font slot overrides.", "inputSchema": {"type": "object", "properties": {"theme": {"type": "string"}, "brand": {"type": "string"}, "font_mode": {"type": "string"}, "display_font": {"type": "string"}, "heading_font": {"type": "string"}, "body_font": {"type": "string"}, "format": {"type": "string", "enum": ["css", "json"]}, "include_primitives": {"type": "boolean"}, "include_fonts": {"type": "boolean"}}}}, _tool_theme),
+    ({"name": "iconcraft_theme", "description": "Generate WCAG AA calibrated ThemeTokens CSS, JSON, or W3C DTCG 2025.10 JSON with optional custom brand hex, font_mode, and font slot overrides.", "inputSchema": {"type": "object", "properties": {"theme": {"type": "string"}, "brand": {"type": "string"}, "font_mode": {"type": "string"}, "display_font": {"type": "string"}, "heading_font": {"type": "string"}, "body_font": {"type": "string"}, "format": {"type": "string", "enum": ["css", "json", "dtcg"]}, "include_primitives": {"type": "boolean"}, "include_fonts": {"type": "boolean"}}}}, _tool_theme),
     ({"name": "iconcraft_bundle", "description": "Resolve a tree-shaken CSS/SVG/component ResourceBundle ready to paste into HTML <head>.", "inputSchema": {"type": "object", "properties": {"theme": {"type": "string"}, "font_mode": {"type": "string"}, "display_font": {"type": "string"}, "heading_font": {"type": "string"}, "body_font": {"type": "string"}, "icons": {"type": "array", "items": {"type": "string"}}, "shapes": {"type": "array", "items": {"type": "string"}}, "components": {"type": "array", "items": {"type": "string"}}, "arrows": {"type": "array", "items": {"type": "string"}}, "annotations": {"type": "array", "items": {"type": "string"}}, "include_ui_css": {"type": "boolean"}, "include_prose": {"type": "boolean"}, "include_display": {"type": "boolean"}, "include_head": {"type": "boolean"}, "include_svg_payloads": {"type": "boolean"}}}}, _tool_bundle),
     ({"name": "iconcraft_chart", "description": "Render an offline validated SVG chart (bar, line, donut, gauge, radar, heatmap, funnel).", "inputSchema": {"type": "object", "properties": {"kind": {"type": "string"}, "data": {"type": "object"}, "theme": {"type": "string"}, "out_path": {"type": "string"}}, "required": ["kind", "data"]}}, _tool_chart),
     ({"name": "iconcraft_diagram", "description": "Render DiagramSpec v2 or Mermaid (flowchart/sequence) into validated SVG or export directory (SVG/HTML/PNG/PPTX).", "inputSchema": {"type": "object", "properties": {"mermaid": {"type": "string"}, "spec": {"type": "object"}, "title": {"type": "string"}, "style": {"type": "string"}, "diagram_type": {"type": "string"}, "diagram_style": {"type": "string"}, "out_dir": {"type": "string"}, "png": {"type": "boolean"}, "pptx": {"type": "boolean"}}}}, _tool_diagram),

@@ -399,15 +399,21 @@ def _browser_audit_html(
                 detected_theme = "apple-minimal"
             t_obj = get_theme(detected_theme)
 
-            # Respect explicit stage canvas width when present (e.g. 1920x1080 slides)
+            # Respect explicit stage canvas dimensions when present (e.g. 1920x1080, 1080x1440, 1240x1754)
             vp_w, vp_h = 1440, 900
-            cm = re.search(r"\.ic-stage-canvas\s*\{[^}]*\bwidth\s*:\s*(\d+)px", raw_html)
-            if cm:
-                cw = int(cm.group(1))
-                if cw >= 1600:
-                    vp_w, vp_h = cw, 1080
-                elif 780 <= cw <= 1440:
-                    vp_w, vp_h = max(cw + 80, 1280), 960
+            cm_block = re.search(r"\.ic-stage-canvas\s*\{([^}]*)\}", raw_html)
+            if cm_block:
+                body = cm_block.group(1)
+                cm = re.search(r"(?:^|[;\s])width\s*:\s*(\d+)px", body)
+                hm = re.search(r"(?:^|[;\s])(?:min-)?height\s*:\s*(\d+)px", body)
+                if cm:
+                    cw = int(cm.group(1))
+                    if hm:
+                        vp_w, vp_h = cw, int(hm.group(1))
+                    elif cw >= 1600:
+                        vp_w, vp_h = cw, 1080
+                    elif 780 <= cw <= 1440:
+                        vp_w, vp_h = max(cw + 80, 1280), 960
 
             blocked: list[str] = []
             js_errors: list[str] = []
@@ -427,12 +433,44 @@ def _browser_audit_html(
             metrics = page.evaluate(
                 """async () => {
                     await document.fonts.ready;
+                    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
                     if (window.IconCraftXArrows) window.IconCraftXArrows.renderAll();
 
                     const loaded = [];
                     for (const f of document.fonts) {
                         if (f.status === 'loaded') loaded.push(f.family.replace(/^['"]|['"]$/g, ''));
                     }
+
+                    const isNonContentLayer = (el) => {
+                        if (!el || el.nodeType !== 1) return false;
+                        // Insurance 1: explicit L0/L2 layer contract
+                        if (el.closest('[data-ic-layer="backdrop"], [data-ic-layer="overlay"]')) return true;
+                        // Insurance 2: 4-signal heuristic fallback for unlabeled dirty HTML
+                        if (el.getAttribute('aria-hidden') === 'true' || el.closest('[aria-hidden="true"]')) return true;
+                        const prim = (el.getAttribute('data-ic-primitive') || el.getAttribute('data-ic-shape') || '');
+                        if (/^(bg|frame|seal|annotation|arrow|divider)\\//i.test(prim)) return true;
+                        const svgChild = el.tagName === 'SVG' ? el : el.querySelector('svg[data-ic-primitive], svg[data-ic-shape]');
+                        if (svgChild) {
+                            const sp = (svgChild.getAttribute('data-ic-primitive') || svgChild.getAttribute('data-ic-shape') || '');
+                            if (/^(bg|frame|seal|annotation|arrow|divider)\\//i.test(sp) && !(el.innerText || '').trim()) return true;
+                        }
+                        let cur = el;
+                        while (cur && cur.nodeType === 1 && cur !== document.body) {
+                            const ccs = getComputedStyle(cur);
+                            if (ccs.pointerEvents === 'none') return true;
+                            const z = parseInt(ccs.zIndex, 10);
+                            if (!Number.isNaN(z) && z < 0) return true;
+                            cur = cur.parentElement;
+                        }
+                        const cs0 = getComputedStyle(el);
+                        const hasText = Boolean((el.innerText || '').trim());
+                        if ((cs0.position === 'absolute' || cs0.position === 'fixed') && el.querySelector('svg') && !hasText) return true;
+                        if (el.tagName === 'SVG' && (cs0.position === 'absolute' || cs0.position === 'fixed') && !hasText) return true;
+                        const docArea = Math.max(1, window.innerWidth * Math.max(window.innerHeight, document.documentElement.scrollHeight));
+                        const er = el.getBoundingClientRect();
+                        if (!hasText && (er.width * er.height) / docArea > 0.75) return true;
+                        return false;
+                    };
 
                     const parseColor = (str) => {
                         if (!str || str === 'transparent') return [0, 0, 0, 0];
@@ -572,10 +610,10 @@ def _browser_audit_html(
                     if (document.body) {
                         const containers = document.body.querySelectorAll('body,main,section,article,div,header,footer,ul,ol');
                         for (const parent of containers) {
-                            if (parent.closest('svg')) continue;
+                            if (parent.closest('svg') || isNonContentLayer(parent)) continue;
                             const kids = Array.from(parent.children).filter(ch => {
+                                if (isNonContentLayer(ch)) return false;
                                 if (['SCRIPT', 'STYLE', 'SVG'].includes(ch.tagName) && ch.hasAttribute('data-ic-shape')) return false;
-                                if (ch.getAttribute('aria-hidden') === 'true') return false;
                                 if (ch.classList.contains('ic-xarrow-layer') || ch.hasAttribute('data-ic-xarrows-layer')) return false;
                                 const cs = getComputedStyle(ch);
                                 if (cs.display === 'none' || cs.visibility === 'hidden') return false;
@@ -608,7 +646,7 @@ def _browser_audit_html(
                         }
                     }
 
-                    // IC104: whitespace ratio & accent fill budget on a deterministic 48x36 grid
+                    // IC104: whitespace ratio & accent fill budget on a deterministic 48x36 grid (L1 content ONLY)
                     let whitespaceRatio = 1.0;
                     let accentAreaRatio = 0.0;
                     if (document.body) {
@@ -621,13 +659,15 @@ def _browser_audit_html(
                             '.ic-card', '.ic-magic-card', '.ic-bento-card', '.ic-metric-card',
                             '.ic-alert', '.ic-callout', '.ic-terminal', '.ic-browser-frame',
                             '.ic-comparison', '.ic-timeline', '.ic-gov-redhead', '.ic-chart-frame',
+                            '.ic-arch-milestone', '.ic-arch-process-step', '.ic-arch-listicle-item', '.ic-arch-compare-panel',
                             'h1', 'h2', 'h3', 'p'
                         ].join(',');
 
                         const contentBoxes = [];
                         for (const el of document.body.querySelectorAll(contentSel)) {
                             if (el.closest('svg') && el.tagName !== 'svg') continue;
-                            if (el.classList.contains('ic-stage-canvas') || el.classList.contains('ic-stage-body')) continue;
+                            if (el.classList.contains('ic-stage-canvas') || el.classList.contains('ic-stage-body') || el.classList.contains('ic-layer-content')) continue;
+                            if (isNonContentLayer(el)) continue;
                             const cs = getComputedStyle(el);
                             if (cs.display === 'none' || cs.visibility === 'hidden') continue;
                             const r = el.getBoundingClientRect();
@@ -640,7 +680,8 @@ def _browser_audit_html(
                         const accentBoxes = [];
                         for (const el of document.body.querySelectorAll('*')) {
                             if (['HTML', 'BODY'].includes(el.tagName) || el.closest('svg')) continue;
-                            if (el.classList.contains('ic-stage-canvas') || el.classList.contains('ic-stage-body')) continue;
+                            if (el.classList.contains('ic-stage-canvas') || el.classList.contains('ic-stage-body') || el.classList.contains('ic-layer-content')) continue;
+                            if (isNonContentLayer(el)) continue;
                             const cs = getComputedStyle(el);
                             if (cs.display === 'none' || cs.visibility === 'hidden') continue;
                             const bg = parseColor(cs.backgroundColor);
@@ -682,6 +723,41 @@ def _browser_audit_html(
                         accentAreaRatio = Number((accentHits / totalPts).toFixed(3));
                     }
 
+                    // IC105 & IC106: canvas preset/archetype metadata, min body font size, weighted CJK text load
+                    const canvasEl = document.querySelector('.ic-stage-canvas');
+                    const presetName = canvasEl ? (canvasEl.getAttribute('data-ic-preset') || '') : '';
+                    const archetypeName = canvasEl ? (canvasEl.getAttribute('data-ic-archetype') || '') : '';
+                    let minBodyFontPx = null;
+                    let minBodySample = '';
+                    let totalCjkWeightedChars = 0;
+                    const bodyScope = canvasEl || document.body;
+                    if (bodyScope) {
+                        const skipFontCls = ['ic-stage-eyebrow', 'ic-stage-footer', 'ic-badge', 'ic-shiny-badge', 'ic-card-footer', 'eyebrow', 'ic-metric-label', 'ic-metric-delta', 'ic-diagram-caption', 'ic-media-caption', 'ic-arch-social-tag'];
+                        const walker2 = document.createTreeWalker(bodyScope, NodeFilter.SHOW_TEXT);
+                        let tn2;
+                        while ((tn2 = walker2.nextNode())) {
+                            const s = (tn2.nodeValue || '').trim();
+                            if (!s) continue;
+                            const pel = tn2.parentElement;
+                            if (!pel || pel.closest('svg, script, style, noscript, template, footer, .ic-stage-footer')) continue;
+                            if (isNonContentLayer(pel)) continue;
+                            const pcs = getComputedStyle(pel);
+                            if (pcs.display === 'none' || pcs.visibility === 'hidden') continue;
+                            for (let ci = 0; ci < s.length; ci++) {
+                                const code = s.charCodeAt(ci);
+                                totalCjkWeightedChars += (code >= 0x2e80 && code <= 0xffef) ? 1.0 : (s[ci] === ' ' ? 0.25 : 0.55);
+                            }
+                            const isSkipped = skipFontCls.some(c => pel.classList.contains(c) || pel.closest('.' + c));
+                            if (!isSkipped && s.length >= 2) {
+                                const fsz = parseFloat(pcs.fontSize) || 0;
+                                if (fsz > 0 && (minBodyFontPx === null || fsz < minBodyFontPx)) {
+                                    minBodyFontPx = Math.round(fsz * 10) / 10;
+                                    minBodySample = s.slice(0, 28);
+                                }
+                            }
+                        }
+                    }
+
                     return {
                         overflow,
                         scrollWidth: document.documentElement.scrollWidth,
@@ -694,6 +770,11 @@ def _browser_audit_html(
                         collisions,
                         whitespaceRatio,
                         accentAreaRatio,
+                        presetName,
+                        archetypeName,
+                        minBodyFontPx,
+                        minBodySample,
+                        totalCjkWeightedChars: Math.round(totalCjkWeightedChars * 10) / 10,
                     };
                 }"""
             )
@@ -797,9 +878,64 @@ def _browser_audit_html(
                     )
                 )
 
+            # IC105: readable font floor per canvas preset
+            preset_name = str(metrics.get("presetName") or "")
+            arch_name = str(metrics.get("archetypeName") or "")
+            min_f = metrics.get("minBodyFontPx")
+            total_cjk = float(metrics.get("totalCjkWeightedChars") or 0.0)
+            if min_f is not None:
+                if preset_name:
+                    from ..composer.scale import get_canvas_scale
+                    sc = get_canvas_scale(preset_name)
+                    if float(min_f) < sc.min_body_error_px:
+                        issues.append(
+                            _make_issue(
+                                "IC105",
+                                fname,
+                                1,
+                                f"Body font {min_f}px is below readable floor {sc.min_body_error_px}px for preset '{preset_name}' near {metrics.get('minBodySample', '')!r}.",
+                            )
+                        )
+                elif float(min_f) < 11.0:
+                    issues.append(
+                        _make_issue(
+                            "IC105",
+                            fname,
+                            1,
+                            f"Body font {min_f}px is below minimum 11px near {metrics.get('minBodySample', '')!r}.",
+                        )
+                    )
+
+            # IC106: density balance (dead-space or CJK text-wall overload on fixed non-breathing canvases)
+            breathing_archs = {"hero-cover", "section-divider", "quote-manifesto", "social-card-cover", "gov-redhead-official"}
+            fixed_presets = {"slide-16x9", "social-3x4", "social-1x1", "mobile-9x16", "poster-a4"}
+            if preset_name in fixed_presets and arch_name not in breathing_archs:
+                from ..composer.scale import get_canvas_scale
+                sc = get_canvas_scale(preset_name)
+                if ws > 0.78:
+                    issues.append(
+                        _make_issue(
+                            "IC106",
+                            fname,
+                            1,
+                            f"High dead-space ratio ({ws:.1%} > 78%) on non-breathing preset '{preset_name}' (archetype='{arch_name or 'legacy-stack'}').",
+                        )
+                    )
+                if total_cjk > sc.max_cjk_chars:
+                    issues.append(
+                        _make_issue(
+                            "IC106",
+                            fname,
+                            1,
+                            f"CJK text load ({total_cjk:.0f} units) exceeds preset '{preset_name}' budget ({sc.max_cjk_chars} units); paginate or switch density.",
+                        )
+                    )
+
             results.append({
                 "file": fname,
                 "theme": detected_theme,
+                "preset": preset_name,
+                "archetype": arch_name,
                 "blocked": blocked,
                 "js_errors": js_errors,
                 "overflow": metrics["overflow"],
@@ -812,6 +948,8 @@ def _browser_audit_html(
                 "collisionCount": len(metrics.get("collisions", ())),
                 "whitespaceRatio": ws,
                 "accentAreaRatio": acc,
+                "minBodyFontPx": min_f,
+                "totalCjkWeightedChars": total_cjk,
             })
         browser.close()
 
@@ -846,8 +984,10 @@ def lint_path(
     strict: bool = False,
     browser: bool = False,
     theme: str | None = None,
+    wechat: bool = False,
+    ooxml: bool = False,
 ) -> LintReport:
-    """Lint an HTML/SVG file or directory of files, with optional headless Chromium check (IC101-IC104)."""
+    """Lint an HTML/SVG/PPTX file or directory (IC001-IC012 static, IC101-IC106 visual, IC201-IC206 WeChat, ECMA-376 OOXML)."""
     p = Path(target)
     if not p.exists():
         raise FileNotFoundError(f"Lint target not found: {p}")
@@ -855,21 +995,41 @@ def lint_path(
     if p.is_file():
         files = [p]
     else:
+        allowed_exts = {".html", ".htm", ".svg", ".pptx"} if ooxml else {".html", ".htm", ".svg"}
         files = sorted(
             f for f in p.rglob("*")
-            if f.is_file() and f.suffix.lower() in (".html", ".htm", ".svg")
+            if f.is_file() and f.suffix.lower() in allowed_exts
         )
 
     issue_lists: list[list[LintIssue]] = []
     html_files: list[Path] = []
     for f in files:
+        suf = f.suffix.lower()
+        if suf == ".pptx":
+            from ..export.ooxml_validator import validate_pptx
+            orep = validate_pptx(f)
+            p_issues = [
+                LintIssue(rule="OOXML", severity="error", file=str(f), line=1, message=e, suggestion="Regenerate via IconCraft OOXML writer.")
+                for e in orep.errors
+            ] + [
+                LintIssue(rule="OOXML", severity="warning", file=str(f), line=1, message=w, suggestion="")
+                for w in orep.warnings
+            ]
+            issue_lists.append(p_issues)
+            continue
         text = f.read_text(encoding="utf8")
-        if f.suffix.lower() == ".svg":
+        if suf == ".svg":
             rep = lint_svg(text, filename=str(f), strict=strict)
+            issue_lists.append(rep.issues)
         else:
-            rep = lint_html(text, filename=str(f), strict=strict)
-            html_files.append(f)
-        issue_lists.append(rep.issues)
+            if wechat or 'data-ic-wechat="1"' in text:
+                from .wechat_rules import lint_wechat_html
+                wrep = lint_wechat_html(text, filename=str(f), strict=strict)
+                issue_lists.append(wrep.issues)
+            if not wechat:
+                rep = lint_html(text, filename=str(f), strict=strict)
+                issue_lists.append(rep.issues)
+                html_files.append(f)
 
     browser_audit: dict[str, Any] | None = None
     if browser and html_files:

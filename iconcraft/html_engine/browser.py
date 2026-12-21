@@ -322,6 +322,59 @@ class BrowserRenderer:
             )
         return _render_cli(path, self.executable, png_path, pdf_path, width, height, scale)
 
+    def extract_dom_slide(
+        self,
+        html_path,
+        *,
+        width: int = 1920,
+        height: int = 1080,
+        scale: int = 2,
+        allow_local_scripts: bool = False,
+        wait_selector: str | None = None,
+        rasterize_display_titles: bool = False,
+    ) -> dict | None:
+        """Extract Chromium DOM geometry + transparent visual slices strictly offline.
+
+        Returns ``None`` cleanly when Playwright browser automation is unavailable
+        so callers fall back gracefully to pure-stdlib geometry calculation.
+        """
+        if self._browser is None:
+            return None
+        from ..composer.dom_bridge import extract_slide_dom_geometry
+
+        path = Path(html_path).resolve()
+        if not path.is_file() or path.suffix.lower() not in (".html", ".htm"):
+            raise ValueError("Expected an existing local HTML file")
+
+        page = self._browser.new_page(
+            viewport={"width": width, "height": height},
+            device_scale_factor=scale,
+            java_script_enabled=True,
+        )
+        blocked: list[str] = []
+
+        def route_request(route):
+            url = route.request.url
+            if _is_allowed_local_url(url):
+                route.continue_()
+            else:
+                blocked.append(url)
+                route.abort()
+
+        page.route("**/*", route_request)
+        try:
+            page.goto(path.as_uri(), wait_until="load")
+            if allow_local_scripts and wait_selector:
+                page.wait_for_selector(wait_selector, timeout=15000)
+            dom_data = extract_slide_dom_geometry(
+                page,
+                rasterize_display_titles=rasterize_display_titles,
+            )
+            dom_data["blocked_requests"] = blocked
+            return dom_data
+        finally:
+            page.close()
+
 
 def _handle_svg_fallback(path: Path, png_path, pdf_path, svg_fallback) -> dict:
     if svg_fallback is None:

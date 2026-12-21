@@ -1,5 +1,6 @@
-"""Serialize ThemeTokens v3 into three-tier CSS (fonts + primitives + theme vars) and OOXML DrawingML theme XML."""
+"""Serialize ThemeTokens v3 into three-tier CSS (fonts + primitives + theme vars), JSON/DTCG, and OOXML DrawingML theme XML."""
 from dataclasses import asdict
+import json
 from xml.etree import ElementTree as ET
 
 from ..fonts import get_vault
@@ -107,3 +108,98 @@ def pptx_theme(t) -> str:
             if i:
                 child(color, "a:tint", val=str(100000 - 20000 * i))
     return ET.tostring(root, encoding="unicode")
+
+
+def json_tokens(theme, *, format: str = "flat") -> str:
+    """Serialize ThemeTokens into flat JSON or W3C DTCG 2025.10 token JSON."""
+    fmt = (format or "flat").strip().lower()
+    if fmt == "flat":
+        return json.dumps(asdict(theme), ensure_ascii=False, indent=2)
+    if fmt != "dtcg":
+        raise ValueError(f"Unsupported token JSON format: {format!r}. Use 'flat' or 'dtcg'.")
+
+    def _tok(value, ttype: str, desc: str = "") -> dict:
+        item = {"$value": value, "$type": ttype}
+        if desc:
+            item["$description"] = desc
+        return item
+
+    def _font_stack_list(stack: str) -> list[str]:
+        return [p.strip().strip("'\"") for p in str(stack or "").split(",") if p.strip()]
+
+    dtcg = {
+        "$schema": "https://design-tokens.github.io/community-group/format/2025.10/schema.json",
+        "$description": f"IconCraft ThemeTokens exported as W3C DTCG 2025.10 ({theme.name})",
+        "meta": {
+            "theme": _tok(theme.name, "string"),
+            "fontMode": _tok(getattr(theme, "font_mode", "modern-tech"), "string"),
+            "requiredFonts": _tok(list(getattr(theme, "required_fonts", ())), "string"),
+        },
+        "color": {
+            "surface": {
+                "canvas": _tok(theme.canvas_bg, "color"),
+                "base": _tok(theme.surface_bg, "color"),
+                "elevated": _tok(theme.surface_elevated, "color"),
+                "tinted": _tok(theme.surface_tinted, "color"),
+                "glass": _tok(theme.surface_glass, "color"),
+            },
+            "ink": {
+                "primary": _tok(theme.ink_primary, "color"),
+                "secondary": _tok(theme.ink_secondary, "color"),
+                "muted": _tok(theme.ink_muted, "color"),
+                "mutedOnCanvas": _tok(theme.ink_muted_on_canvas, "color"),
+                "onAccent": _tok(theme.ink_on_accent, "color"),
+            },
+            "brand": {
+                "primary": _tok(theme.brand_primary, "color"),
+                "secondary": _tok(theme.brand_secondary, "color"),
+                "accentHighlight": _tok(theme.accent_highlight, "color"),
+            },
+            "semantic": {
+                "positive": _tok(theme.semantic_positive, "color"),
+                "warning": _tok(theme.semantic_warning, "color"),
+                "danger": _tok(theme.semantic_danger, "color"),
+                "info": _tok(getattr(theme, "semantic_info", "#0090FF"), "color"),
+            },
+            "border": {
+                "hairline": _tok(theme.border_hairline, "color"),
+                "strong": _tok(theme.border_strong, "color"),
+                "highlightTop": _tok(theme.border_highlight_top, "color"),
+            },
+            "neutral": {
+                str(step): _tok(color, "color")
+                for step, color in getattr(theme, "neutral_scale", {}).items()
+            },
+            "data": {
+                str(idx): _tok(color, "color")
+                for idx, color in enumerate(getattr(theme, "data_palette", ()))
+            },
+        },
+        "dimension": {
+            "radius": {
+                "card": _tok({"value": theme.radius_card, "unit": "px"}, "dimension"),
+                "pill": _tok({"value": theme.radius_pill, "unit": "px"}, "dimension"),
+            },
+        },
+        "fontFamily": {
+            "display": _tok(_font_stack_list(theme.font_display), "fontFamily"),
+            "heading": _tok(_font_stack_list(getattr(theme, "font_heading", "") or theme.font_display), "fontFamily"),
+            "body": _tok(_font_stack_list(theme.font_body), "fontFamily"),
+            "accent": _tok(_font_stack_list(getattr(theme, "font_accent", "") or theme.font_display), "fontFamily"),
+            "mono": _tok(_font_stack_list(theme.font_mono_num), "fontFamily"),
+        },
+        "typography": {
+            "scale": {
+                str(k): _tok({"value": float(v), "unit": "px"}, "dimension")
+                for k, v in (theme.type_scale or {}).items()
+            },
+            "trackingDisplay": _tok(theme.tracking_display, "string"),
+            "trackingEyebrow": _tok(theme.tracking_eyebrow, "string"),
+        },
+        "shadow": {
+            "card": _tok(theme.shadow_card, "string"),
+            "badge": _tok(theme.shadow_badge, "string"),
+        },
+    }
+    return json.dumps(dtcg, ensure_ascii=False, indent=2)
+

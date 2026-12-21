@@ -130,6 +130,20 @@ VISUAL_LINT_RULES: dict[str, LintRuleMeta] = {
         summary="Runtime check validating whitespace breathing room and 60-30-10 accent fill budget against ThemeTokens.",
         suggestion="Add padding/breathing space or swap saturated card fills for neutral surface tokens.",
     ),
+    "IC105": LintRuleMeta(
+        id="IC105",
+        name="readable-font-floor",
+        severity="error",
+        summary="Runtime check enforcing canvas-proportional minimum body font size (e.g. >=18px on slide-16x9 and social-3x4).",
+        suggestion="Apply calibrated canvas scale (--ic-canvas-scale) so projected/mobile body copy stays readable.",
+    ),
+    "IC106": LintRuleMeta(
+        id="IC106",
+        name="canvas-density-balance",
+        severity="warning",
+        summary="Runtime check flagging dead-space imbalance (>78% empty) or CJK text-wall overload on fixed non-breathing canvases.",
+        suggestion="Adjust density ('compact'/'airy'), anchor vertically, or split overloaded slides via auto-pagination.",
+    ),
 }
 
 LINT_RULES: dict[str, LintRuleMeta] = {**STATIC_LINT_RULES, **VISUAL_LINT_RULES}
@@ -184,6 +198,10 @@ class LintReport:
                 lines.append(f"      fix: {iss.suggestion}")
         return "\n".join(lines)
 
+
+from .wechat_rules import WECHAT_LINT_RULES as _WECHAT_LINT_RULES  # noqa: E402
+
+LINT_RULES.update(_WECHAT_LINT_RULES)
 
 __all__ = [
     "LINT_RULES",

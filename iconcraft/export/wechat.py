@@ -393,17 +393,105 @@ def _extract_css_rules_and_vars(
     return vars_map, rules
 
 
+_DROP_POS_PROPS = frozenset({"top", "right", "bottom", "left", "inset", "z-index"})
+_PX_VAL_RE = re.compile(r"^\s*(\d+(?:\.\d+)?)px\s*$", re.I)
+_GRADIENT_RE = re.compile(r"(?:linear|radial|conic)-gradient\s*\(", re.I)
+
+
+def _sanitize_wechat_decls(
+    tag: str,
+    merged: dict[str, str],
+    *,
+    max_width: int,
+    safe_tinted_bg: str,
+    in_code: bool,
+    is_canvas: bool,
+) -> dict[str, str]:
+    out: dict[str, str] = {}
+    is_abs = merged.get("position", "").strip().lower() in ("absolute", "fixed")
+    for raw_k, raw_v in merged.items():
+        k = raw_k.strip().lower()
+        v = re.sub(r"\s*!important\s*$", "", str(raw_v or ""), flags=re.I).strip()
+        if not k or not v:
+            continue
+        # IC201: drop custom font-family on all non-code elements (WeChat 2026 iOS 17+ spec)
+        if k == "font-family":
+            if in_code or tag in ("code", "pre"):
+                out[k] = _SYSTEM_MONO_CATCHALL
+            continue
+        # IC202: strip position:absolute/fixed and anchor coordinates
+        if k == "position" and v.lower() in ("absolute", "fixed"):
+            continue
+        if is_abs and k in _DROP_POS_PROPS:
+            continue
+        # IC203: convert logical text-align start/end to physical left/right
+        if k == "text-align":
+            lv = v.lower()
+            if lv == "start":
+                v = "left"
+            elif lv == "end":
+                v = "right"
+        # IC204: replace fixed widths > max_width with fluid 100%
+        if k in ("width", "min-width"):
+            mw = _PX_VAL_RE.match(v)
+            if mw and float(mw.group(1)) > float(max_width):
+                out["width"] = "100%"
+                out["max-width"] = "100%"
+                continue
+        # Fluid height for converted fixed-height stage canvas
+        if is_canvas and k in ("height", "min-height"):
+            mw = _PX_VAL_RE.match(v)
+            if mw and float(mw.group(1)) >= 600.0:
+                continue
+        if is_canvas and k == "overflow" and v.lower() in ("hidden", "clip"):
+            continue
+        # IC205: strip data:image/ CSS backgrounds & replace gradients with dark-mode-safe solid fill
+        if k in ("background", "background-image"):
+            lv = v.lower()
+            if "data:image/" in lv:
+                continue
+            if _GRADIENT_RE.search(lv):
+                if k == "background":
+                    out["background-color"] = safe_tinted_bg
+                continue
+        if k in ("pointer-events", "font-synthesis", "text-wrap", "line-break"):
+            continue
+        out[k] = v
+    return out
+
+
 class _WeChatHTMLInliner(HTMLParser):
-    def __init__(self, vars_map: dict[str, str], rules: list[Any]) -> None:
+    def __init__(
+        self,
+        vars_map: dict[str, str],
+        rules: list[Any],
+        *,
+        max_width: int,
+        safe_tinted_bg: str,
+    ) -> None:
         super().__init__(convert_charrefs=False)
         self.vars_map = vars_map
         self.rules = rules
+        self.max_width = max_width
+        self.safe_tinted_bg = safe_tinted_bg
         self.out: list[str] = []
         self.stack: list[tuple[str, set[str], dict[str, str]]] = []
+        self.emitted_stack: list[tuple[str, bool]] = []  # (tag, suppressed_wrapper)
         self.skip_depth = 0
+        self.drop_layer_depth = 0
         self.svg_depth = 0
-        self.in_body = False
-        self.has_body_tag = False
+        self.code_depth = 0
+
+    def _same_tag_chain(self, tag: str) -> int:
+        depth = 0
+        for et, sup in reversed(self.emitted_stack):
+            if sup:
+                continue
+            if et == tag:
+                depth += 1
+            else:
+                break
+        return depth
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         low = tag.lower()
@@ -414,24 +502,43 @@ class _WeChatHTMLInliner(HTMLParser):
             return
         if self.skip_depth > 0:
             return
-        if low == "body":
-            self.has_body_tag = True
-            self.in_body = True
+        if self.drop_layer_depth > 0:
+            if low not in _VOID_TAGS:
+                self.drop_layer_depth += 1
             return
-        if low in ("html",):
+        if low in ("html", "body"):
+            return
+
+        attr_map = {k.lower(): ("" if v is None else v) for k, v in attrs}
+        cls_set = set(attr_map.get("class", "").split())
+        layer = attr_map.get("data-ic-layer", "").lower()
+        if layer in ("backdrop", "overlay"):
+            if low not in _VOID_TAGS:
+                self.drop_layer_depth = 1
             return
 
         if self.svg_depth > 0 or low in _RAW_PASSTHROUGH_TAGS:
+            if self.svg_depth == 0:
+                # Wrap inline SVG in dark-mode-safe opaque light card so dark strokes stay legible on #191919
+                self.out.append(
+                    '<div style="background:#FFFFFF;border-radius:8px;padding:8px;max-width:100%;box-sizing:border-box;overflow:hidden;">'
+                )
             self.svg_depth += 1
             attr_str = self._format_raw_attrs(attrs)
             self.out.append(f"<{tag}{attr_str}>")
             return
 
-        attr_map = {k: ("" if v is None else v) for k, v in attrs}
-        cls_set = set(attr_map.get("class", "").split())
-        self.stack.append((low, cls_set, attr_map))
+        # Drop purely absolute-positioned non-content decoration wrappers
+        inline_pos_abs = bool(re.search(r"position\s*:\s*(?:absolute|fixed)\b", attr_map.get("style", ""), re.I))
+        if inline_pos_abs and (attr_map.get("aria-hidden") == "true" or "pointer-events:none" in attr_map.get("style", "").replace(" ", "").lower()):
+            if low not in _VOID_TAGS:
+                self.drop_layer_depth = 1
+            return
 
-        # Collect matched rule declarations sorted by (specificity, source order)
+        self.stack.append((low, cls_set, attr_map))
+        if low in ("code", "pre"):
+            self.code_depth += 1
+
         matched = []
         for sel, spec, order, decls in self.rules:
             if _match_selector(sel, self.stack):
@@ -442,44 +549,85 @@ class _WeChatHTMLInliner(HTMLParser):
         for _, _, decls in matched:
             for k, v in decls:
                 merged[k] = _eval_prop_value(k, v, self.vars_map)
-
-        # Inline styles on the element override stylesheet rules
         if attr_map.get("style"):
             for k, v in _parse_decls(attr_map["style"]):
                 merged[k] = _eval_prop_value(k, v, self.vars_map)
 
-        # Remove properties WeChat drops cleanly or keep valid evaluated CSS
-        style_str = ";".join(f"{k}:{v}" for k, v in merged.items() if v)
+        is_canvas = "ic-stage-canvas" in cls_set
+        cleaned = _sanitize_wechat_decls(
+            low,
+            merged,
+            max_width=self.max_width,
+            safe_tinted_bg=self.safe_tinted_bg,
+            in_code=self.code_depth > 0,
+            is_canvas=is_canvas,
+        )
+
+        # IC206: flatten redundant unstyled wrapper divs/sections to keep nesting depth well below 10
+        suppress_wrapper = (
+            low in ("div", "section")
+            and not cleaned
+            and not attr_map.get("data-ic-wechat")
+            and self._same_tag_chain(low) >= 4
+        )
+        if low not in _VOID_TAGS and suppress_wrapper:
+            self.emitted_stack.append((low, True))
+            return
+
+        if low == "img":
+            cleaned.setdefault("max-width", "100%")
+            cleaned.setdefault("height", "auto")
+            cleaned.setdefault("display", "block")
+
+        style_str = ";".join(f"{k}:{v}" for k, v in cleaned.items() if v)
         new_attrs: list[str] = []
+        has_data_w = False
         for k, v in attrs:
-            if k.lower() in ("style", "class"):
+            kl = k.lower()
+            if kl in ("style", "class", "data-ic-layer", "data-ic-node", "data-ic-role", "data-ic-preset", "data-ic-archetype", "data-ic-density", "data-ic-page"):
                 continue
+            if kl == "data-w":
+                has_data_w = True
             if v is None:
                 new_attrs.append(f" {k}")
             else:
                 new_attrs.append(f' {k}="{html_mod.escape(v, quote=True)}"')
+        if low == "img" and not has_data_w:
+            new_attrs.append(f' data-w="{self.max_width}"')
         if style_str:
-            # Single quotes safe inside double-quoted style="..."
             safe_style = style_str.replace('"', "'")
             new_attrs.append(f' style="{html_mod.escape(safe_style, quote=False)}"')
         self.out.append(f"<{tag}{''.join(new_attrs)}>")
         if low in _VOID_TAGS:
             self.stack.pop()
+        else:
+            self.emitted_stack.append((low, False))
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         low = tag.lower()
         if low in ("meta", "link", "base"):
             return
-        if self.skip_depth > 0:
+        if self.skip_depth > 0 or self.drop_layer_depth > 0:
             return
         if self.svg_depth > 0 or low in _RAW_PASSTHROUGH_TAGS:
+            opened_wrap = self.svg_depth == 0
+            if opened_wrap:
+                self.out.append(
+                    '<div style="background:#FFFFFF;border-radius:8px;padding:8px;max-width:100%;box-sizing:border-box;overflow:hidden;">'
+                )
             attr_str = self._format_raw_attrs(attrs)
             self.out.append(f"<{tag}{attr_str}/>")
+            if opened_wrap:
+                self.out.append("</div>")
             return
         self.handle_starttag(tag, attrs)
         if self.stack and self.stack[-1][0] == low:
             self.stack.pop()
-            if low not in _VOID_TAGS:
+            if self.emitted_stack and self.emitted_stack[-1][0] == low:
+                _, sup = self.emitted_stack.pop()
+                if not sup and low not in _VOID_TAGS:
+                    self.out.append(f"</{tag}>")
+            elif low not in _VOID_TAGS:
                 self.out.append(f"</{tag}>")
 
     def handle_endtag(self, tag: str) -> None:
@@ -492,29 +640,42 @@ class _WeChatHTMLInliner(HTMLParser):
             return
         if self.skip_depth > 0:
             return
+        if self.drop_layer_depth > 0:
+            if low not in _VOID_TAGS:
+                self.drop_layer_depth -= 1
+            return
         if low in ("html", "body"):
             return
         if self.svg_depth > 0:
             self.out.append(f"</{tag}>")
             self.svg_depth -= 1
+            if self.svg_depth == 0:
+                self.out.append("</div>")
             return
+        if low in ("code", "pre") and self.code_depth > 0:
+            self.code_depth -= 1
         if low in _VOID_TAGS:
             return
         if self.stack and self.stack[-1][0] == low:
             self.stack.pop()
-        self.out.append(f"</{tag}>")
+        if self.emitted_stack and self.emitted_stack[-1][0] == low:
+            _, sup = self.emitted_stack.pop()
+            if not sup:
+                self.out.append(f"</{tag}>")
+        else:
+            self.out.append(f"</{tag}>")
 
     def handle_data(self, data: str) -> None:
-        if self.skip_depth > 0:
+        if self.skip_depth > 0 or self.drop_layer_depth > 0:
             return
         self.out.append(data)
 
     def handle_entityref(self, name: str) -> None:
-        if self.skip_depth == 0:
+        if self.skip_depth == 0 and self.drop_layer_depth == 0:
             self.out.append(f"&{name};")
 
     def handle_charref(self, name: str) -> None:
-        if self.skip_depth == 0:
+        if self.skip_depth == 0 and self.drop_layer_depth == 0:
             self.out.append(f"&#{name};")
 
     def _format_raw_attrs(self, attrs: list[tuple[str, str | None]]) -> str:
@@ -528,35 +689,111 @@ class _WeChatHTMLInliner(HTMLParser):
         return "".join(parts)
 
 
+def _rasterize_complex_blocks(
+    html_text: str,
+    *,
+    theme: ThemeTokens,
+    max_width: int,
+    renderer: Any,
+    asset_out_dir: Any,
+) -> str:
+    """Optionally offload complex SVG chart/diagram figures to crisp 2x PNG <img> tags."""
+    from pathlib import Path
+    import tempfile
+
+    browser = getattr(renderer, "_browser", None)
+    if browser is None:
+        return html_text
+    out_dir = Path(asset_out_dir) if asset_out_dir else Path(tempfile.mkdtemp(prefix="ic_wechat_"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fig_re = re.compile(
+        r'(<figure\b[^>]*class="[^"]*(?:ic-chart-frame|ic-diagram-frame)[^"]*"[^>]*>.*?</figure>)',
+        re.I | re.S,
+    )
+    matches = list(fig_re.finditer(html_text))
+    if not matches:
+        return html_text
+
+    head_m = re.search(r"<head\b[^>]*>.*?</head>", html_text, re.I | re.S)
+    head_html = head_m.group(0) if head_m else "<head><meta charset='utf-8'></head>"
+
+    replaced = html_text
+    for idx, m in enumerate(reversed(matches), 1):
+        frag = m.group(1)
+        png_name = f"wechat-visual-{idx:02d}.png"
+        png_path = out_dir / png_name
+        tmp_html = out_dir / f".tmp-{idx:02d}.html"
+        tmp_doc = (
+            f"<!doctype html><html>{head_html}"
+            f"<body style='margin:0;padding:12px;background:#FFFFFF;width:{max_width}px;box-sizing:border-box;'>"
+            f"{frag}</body></html>"
+        )
+        tmp_html.write_text(tmp_doc, "utf8")
+        try:
+            page = browser.new_page(viewport={"width": max_width, "height": 640}, device_scale_factor=2)
+            page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(("file://", "data:")) else r.abort())
+            page.goto(tmp_html.resolve().as_uri(), wait_until="load")
+            page.evaluate("() => document.fonts.ready")
+            loc = page.locator("figure").first
+            loc.screenshot(path=str(png_path), type="png", timeout=10000)
+            page.close()
+        except Exception:
+            tmp_html.unlink(missing_ok=True)
+            continue
+        tmp_html.unlink(missing_ok=True)
+        if png_path.is_file():
+            img_tag = (
+                f'<img src="{html_mod.escape(png_path.name, quote=True)}" data-w="{max_width}" '
+                f'alt="图表视觉切片 {idx}" style="display:block;width:100%;max-width:100%;height:auto;border-radius:8px;margin:12px 0;"/>'
+            )
+            replaced = replaced[: m.start()] + img_tag + replaced[m.end() :]
+    return replaced
+
+
 def build_wechat_html(
     html: str,
     *,
     theme: str | ThemeTokens | None = None,
     max_width: int = 780,
+    rasterize_complex: bool = False,
+    renderer: Any = None,
+    asset_out_dir: Any = None,
 ) -> str:
-    """Inline all CSS tokens, variables, and color-mix calls into WeChat-compatible inline style HTML."""
+    """Inline CSS tokens into WeChat Official Account 2026-compliant safe HTML (passes IC201–IC206)."""
     detected = theme
     if detected is None:
         m = re.search(r'<style\s+data-ic-bundle="([^"]+)"', html, re.I)
         detected = m.group(1) if m else "apple-minimal"
     t = detected if isinstance(detected, ThemeTokens) else get_theme(detected)
 
-    styles = _STYLE_RE.findall(html)
+    working = _SCRIPT_RE.sub("", html)
+    if rasterize_complex and renderer is not None:
+        working = _rasterize_complex_blocks(
+            working, theme=t, max_width=max_width, renderer=renderer, asset_out_dir=asset_out_dir
+        )
+
+    styles = _STYLE_RE.findall(working)
     vars_map, rules = _extract_css_rules_and_vars(styles, t)
 
-    cleaned_input = _SCRIPT_RE.sub("", html)
-    parser = _WeChatHTMLInliner(vars_map, rules)
-    parser.feed(cleaned_input)
+    parser = _WeChatHTMLInliner(
+        vars_map,
+        rules,
+        max_width=min(max_width, 780),
+        safe_tinted_bg=t.surface_tinted,
+    )
+    parser.feed(working)
     parser.close()
 
     inner = "".join(parser.out).strip()
+    # Root follows 2026 WeChat official spec: NO custom font-family on prose, fluid max-width <= 780px
+    eff_w = min(max_width, 780)
     root_style = (
-        f"max-width:{max_width}px;margin:0 auto;padding:24px 20px;"
+        f"max-width:{eff_w}px;width:100%;margin:0 auto;padding:24px 20px;"
         f"background:{t.canvas_bg};color:{t.ink_primary};"
-        f"font-family:{_SYSTEM_FONT_CATCHALL};font-size:15px;line-height:1.7;"
-        "box-sizing:border-box;"
+        "font-size:15px;line-height:1.7;box-sizing:border-box;"
     )
     return f'<section data-ic-wechat="1" style="{root_style}">\n{inner}\n</section>\n'
 
 
 __all__ = ["build_wechat_html"]
+

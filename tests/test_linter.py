@@ -14,6 +14,7 @@ from iconcraft.lint import (
     LINT_RULES,
     STATIC_LINT_RULES,
     VISUAL_LINT_RULES,
+    WECHAT_LINT_RULES,
     lint_html,
     lint_path,
     lint_svg,
@@ -26,9 +27,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class DesignLinterTests(unittest.TestCase):
     def test_all_16_rules_registered_and_12_static_rules_positive_detection(self):
-        self.assertEqual(len(LINT_RULES), 16)
+        self.assertEqual(len(LINT_RULES), 24)
         self.assertEqual(len(STATIC_LINT_RULES), 12)
-        self.assertEqual(len(VISUAL_LINT_RULES), 4)
+        self.assertEqual(len(VISUAL_LINT_RULES), 6)
+        self.assertEqual(len(WECHAT_LINT_RULES), 6)
 
         rule_cases = {
             "IC001": '<link rel="stylesheet" href="https://example.com/site.css">',

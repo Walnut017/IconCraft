@@ -7,6 +7,7 @@ from typing import Any, Sequence
 
 from ..html_engine.browser import BrowserRenderer
 from .compiler import CompiledDocument, compile_spec
+from .ooxml_validator import validate_pptx
 from .portable import build_portable_html
 from .pptx_deck import write_editable_pptx_deck, write_pptx_deck
 from .presets import CanvasPreset, get_preset
@@ -29,7 +30,7 @@ def _collect_editable_asset_pngs(
     theme_name: str,
     renderer: BrowserRenderer | None,
 ) -> dict[tuple[int, str], bytes]:
-    """Rasterize chart/diagram/shape/media blocks into crisp PNG bytes for editable DrawingML slides."""
+    """Rasterize chart/diagram/shape/media blocks into crisp PNG bytes for browserless/fallback DrawingML slides."""
     from ..charts import render_chart
     from ..diagrams import (
         is_mermaid_sequence,
@@ -43,8 +44,14 @@ def _collect_editable_asset_pngs(
     from ..tokens.system import get_theme
     from ..registry import get_registry
 
-    is_deck = isinstance(spec.get("slides"), list)
-    raw_slides = list(spec["slides"]) if is_deck else [spec]
+    is_ir = isinstance(spec.get("pages"), list)
+    if is_ir:
+        raw_slides = list(spec["pages"])
+    elif isinstance(spec.get("slides"), list):
+        raw_slides = list(spec["slides"])
+    else:
+        raw_slides = [spec]
+
     theme_obj = get_theme(theme_name)
     reg = get_registry()
     assets: dict[tuple[int, str], bytes] = {}
@@ -109,13 +116,13 @@ def _collect_editable_asset_pngs(
             png = _svg_to_png(svg, tag, width=int(min(1200, max(640, layout.width))), height=int(min(760, max(360, layout.height))))
             if png:
                 assets[(s_idx, path_key)] = png
-        elif btype == "shape" and block.get("shape"):
-            svg = load_shape(str(block["shape"]), primary=theme_obj.brand_primary, secondary=theme_obj.brand_secondary)
+        elif btype == "shape" and (block.get("shape") or block.get("ref")):
+            svg = load_shape(str(block.get("shape") or block.get("ref")), primary=theme_obj.brand_primary, secondary=theme_obj.brand_secondary)
             png = _svg_to_png(svg, tag, width=800, height=320)
             if png:
                 assets[(s_idx, path_key)] = png
         elif btype == "media":
-            mid = str(block.get("media") or block.get("id") or "")
+            mid = str(block.get("media") or block.get("id") or block.get("ref") or "")
             if not mid:
                 return
             raw, meta = load_media(mid)
@@ -128,7 +135,12 @@ def _collect_editable_asset_pngs(
                     assets[(s_idx, path_key)] = png
 
     for s_idx, sl in enumerate(raw_slides, 1):
-        for bi, blk in enumerate(sl.get("blocks", ())):
+        blocks = list(sl.get("blocks", ()))
+        if not blocks and isinstance(sl.get("layers"), dict):
+            for slot_items in (sl["layers"].get("L1_slots") or {}).values():
+                if isinstance(slot_items, list):
+                    blocks.extend(slot_items)
+        for bi, blk in enumerate(blocks):
             _walk(s_idx, blk, str(bi))
 
     if tmp_dir.is_dir():
@@ -148,8 +160,12 @@ def export_artifact(
     display_font: str | None = None,
     heading_font: str | None = None,
     body_font: str | None = None,
+    art_direction: str | None = None,
+    auto_paginate: bool | None = None,
     scale: int | None = None,
     pptx_mode: str = "image",
+    rasterize_display_titles: bool = False,
+    wechat_rasterize: bool = False,
     overwrite: bool = True,
 ) -> dict[str, Any]:
     """Compile or ingest a local spec/HTML document and export one or more offline media targets."""
@@ -177,6 +193,8 @@ def export_artifact(
             display_font_override=display_font,
             heading_font_override=heading_font,
             body_font_override=body_font,
+            art_direction_override=art_direction,
+            auto_paginate=auto_paginate,
         )
     else:
         src_p = Path(source)
@@ -193,6 +211,8 @@ def export_artifact(
                 display_font_override=display_font,
                 heading_font_override=heading_font,
                 body_font_override=body_font,
+                art_direction_override=art_direction,
+                auto_paginate=auto_paginate,
             )
         elif src_p.suffix.lower() in (".html", ".htm"):
             raw_html = src_p.read_text(encoding="utf8")
@@ -241,21 +261,16 @@ def export_artifact(
         port_path.write_text(port_html, encoding="utf8")
         outputs["portable-html"] = str(port_path)
 
-    if "wechat-html" in fmts:
-        wc_path = out_path / "wechat.html"
-        wc_width = min(compiled.preset.width, 780) if compiled.preset.name == "wechat-article" else 780
-        wc_html = build_wechat_html(compiled.html, theme=compiled.theme_name, max_width=wc_width)
-        wc_path.write_text(wc_html, encoding="utf8")
-        outputs["wechat-html"] = str(wc_path)
-
     need_pptx_img = "pptx" in fmts and pptx_mode == "image"
     need_pptx_edit = "pptx" in fmts and pptx_mode == "editable"
     need_png = "png" in fmts or need_pptx_img
     need_pdf = "pdf" in fmts
+    need_wechat_browser = "wechat-html" in fmts and wechat_rasterize
     png_paths: list[Path] = []
     editable_assets: dict[tuple[int, str], bytes] = {}
+    dom_slides: list[dict[str, Any]] | None = None
 
-    if need_png or need_pdf or (need_pptx_edit and compiled.source_spec is not None):
+    if need_png or need_pdf or need_wechat_browser or (need_pptx_edit and compiled.source_spec is not None):
         with BrowserRenderer() as renderer:
             if need_png:
                 for idx, s_html_p in enumerate(slide_html_paths, 1):
@@ -294,20 +309,73 @@ def export_artifact(
                 outputs["pdf"] = str(pdf_dest)
 
             if need_pptx_edit and compiled.source_spec is not None:
-                editable_assets = _collect_editable_asset_pngs(
-                    compiled.source_spec, out_path, theme_name=compiled.theme_name, renderer=renderer
+                # Prefer Master DOM-Measured Parity v2 when Playwright is available
+                extracted: list[dict[str, Any]] = []
+                dom_ok = True
+                dom_h = compiled.preset.height if compiled.preset.is_fixed_height else 1080
+                for s_html_p in slide_html_paths:
+                    try:
+                        d_info = renderer.extract_dom_slide(
+                            s_html_p,
+                            width=compiled.preset.width,
+                            height=dom_h,
+                            scale=eff_scale,
+                            allow_local_scripts=compiled.needs_local_scripts,
+                            wait_selector=compiled.wait_selector,
+                            rasterize_display_titles=rasterize_display_titles,
+                        )
+                    except Exception:
+                        d_info = None
+                    if d_info is None:
+                        dom_ok = False
+                        break
+                    blocked.extend(d_info.get("blocked_requests", []))
+                    extracted.append(d_info)
+                if dom_ok and extracted:
+                    dom_slides = extracted
+                else:
+                    editable_assets = _collect_editable_asset_pngs(
+                        compiled.ir or compiled.source_spec,
+                        out_path,
+                        theme_name=compiled.theme_name,
+                        renderer=renderer if renderer.executable else None,
+                    )
+
+            if need_wechat_browser:
+                wc_path = out_path / "wechat.html"
+                wc_width = min(compiled.preset.width, 780) if compiled.preset.name == "wechat-article" else 780
+                wc_html = build_wechat_html(
+                    compiled.html,
+                    theme=compiled.theme_name,
+                    max_width=wc_width,
+                    rasterize_complex=True,
+                    renderer=renderer if renderer.executable else None,
+                    asset_out_dir=out_path / "wechat_assets",
                 )
+                wc_path.write_text(wc_html, encoding="utf8")
+                outputs["wechat-html"] = str(wc_path)
+
+    if "wechat-html" in fmts and "wechat-html" not in outputs:
+        wc_path = out_path / "wechat.html"
+        wc_width = min(compiled.preset.width, 780) if compiled.preset.name == "wechat-article" else 780
+        wc_html = build_wechat_html(compiled.html, theme=compiled.theme_name, max_width=wc_width)
+        wc_path.write_text(wc_html, encoding="utf8")
+        outputs["wechat-html"] = str(wc_path)
 
     if "pptx" in fmts:
         pptx_dest = out_path / ("deck.pptx" if compiled.kind == "deck" else "slide.pptx")
-        if pptx_mode == "editable" and compiled.source_spec is not None:
+        spec_for_pptx = compiled.ir or compiled.source_spec
+        if pptx_mode == "editable" and spec_for_pptx is not None:
             write_editable_pptx_deck(
-                compiled.source_spec,
+                spec_for_pptx,
                 pptx_dest,
                 asset_pngs=editable_assets,
+                dom_slides=dom_slides,
                 theme=compiled.theme_name,
                 title=compiled.title,
+                validate=True,
             )
+            outputs["pptx_engine"] = "dom-measured-v2" if dom_slides else "stdlib-fallback"
         else:
             deck_slides = [
                 {
@@ -317,9 +385,11 @@ def export_artifact(
                 }
                 for i, png_p in enumerate(png_paths)
             ]
-            write_pptx_deck(deck_slides, pptx_dest, theme=compiled.theme_name, title=compiled.title)
+            write_pptx_deck(deck_slides, pptx_dest, theme=compiled.theme_name, title=compiled.title, validate=True)
+            outputs["pptx_engine"] = "image-snapshot"
         outputs["pptx"] = str(pptx_dest)
         outputs["pptx_mode"] = pptx_mode
+        outputs["ooxml_valid"] = validate_pptx(pptx_dest).ok
 
     return {
         "ok": len(blocked) == 0,
@@ -328,6 +398,7 @@ def export_artifact(
         "theme": compiled.theme_name,
         "font_mode": compiled.font_mode,
         "slide_count": len(slide_html_paths),
+        "pagination_log": compiled.pagination_log,
         "out_dir": str(out_path),
         "outputs": outputs,
         "blocked_requests": sorted(set(blocked)),

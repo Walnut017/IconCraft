@@ -292,6 +292,7 @@ class DesignRegistry:
         media_map = load_media_registry(include_user=True).get("media", {})
         diag_exts = list_diagram_extensions()
         scales = token_primitives.list_color_scales()
+        from iconcraft.composer import ARCHETYPES, ART_DIRECTIONS
         return {
             "icons": len(self.catalog.icons),
             "icon_packs": len(self.catalog.packs),
@@ -314,6 +315,8 @@ class DesignRegistry:
             "vendor_bundles": len(self._vendor_registry()),
             "mcp_tools": len(MCP_TOOL_NAMES),
             "agent_targets": len(AGENT_TARGETS),
+            "archetypes": len(ARCHETYPES),
+            "art_directions": len(ART_DIRECTIONS),
         }
 
     def verify_all(self) -> dict[str, Any]:
@@ -482,6 +485,14 @@ class DesignRegistry:
             from iconcraft.agents import AGENT_TARGETS, MCP_TOOL_NAMES, agent_status
             out["agents"] = {"targets": list(AGENT_TARGETS), "mcp_tools": list(MCP_TOOL_NAMES), "status": agent_status()}
 
+        if norm in ("all", "archetype"):
+            from iconcraft.composer import list_archetypes
+            out["archetypes"] = list_archetypes(preset=category)
+
+        if norm in ("all", "art_direction", "art-direction"):
+            from iconcraft.composer import list_art_directions
+            out["art_directions"] = list_art_directions()
+
         return out
 
     def describe(self, resource_id: str) -> dict[str, Any]:
@@ -573,6 +584,19 @@ class DesignRegistry:
             meta["id"] = key
             meta["kind"] = "preset"
             meta["python_usage"] = f'from iconcraft.export import get_preset; p = get_preset("{key}")'
+            return meta
+
+        from iconcraft.composer import ARCHETYPES, ART_DIRECTIONS
+        if (prefix in ("", "archetype")) and key in ARCHETYPES:
+            meta = ARCHETYPES[key].to_dict()
+            meta["kind"] = "archetype"
+            meta["python_usage"] = f'from iconcraft.composer import get_archetype; a = get_archetype("{key}")'
+            return meta
+
+        if (prefix in ("", "art_direction", "art-direction")) and key in ART_DIRECTIONS:
+            meta = ART_DIRECTIONS[key].to_dict()
+            meta["kind"] = "art_direction"
+            meta["python_usage"] = f'from iconcraft.composer import get_art_direction; ad = get_art_direction("{key}")'
             return meta
 
         if (prefix in ("", "vendor")) and key in self._vendor_registry():
@@ -704,6 +728,22 @@ class DesignRegistry:
                 sc = _score(text)
                 if sc > 0:
                     matches.append({"kind": "preset", "id": pid, "title": pmeta.label_zh, "score": sc})
+
+        if norm in ("all", "archetype"):
+            from iconcraft.composer import ARCHETYPES
+            for aid, ameta in ARCHETYPES.items():
+                text = f"{aid} archetype {ameta.label_zh} {ameta.description} {' '.join(ameta.tags)}"
+                sc = _score(text)
+                if sc > 0:
+                    matches.append({"kind": "archetype", "id": aid, "title": ameta.label_zh, "score": sc})
+
+        if norm in ("all", "art_direction", "art-direction"):
+            from iconcraft.composer import ART_DIRECTIONS
+            for did, dmeta in ART_DIRECTIONS.items():
+                text = f"{did} art direction {dmeta.label_zh} {dmeta.description} {' '.join(dmeta.tags)}"
+                sc = _score(text)
+                if sc > 0:
+                    matches.append({"kind": "art_direction", "id": did, "title": dmeta.label_zh, "score": sc})
 
         matches.sort(key=lambda x: (-x["score"], x["kind"], x["id"]))
         result: dict[str, Any] = {

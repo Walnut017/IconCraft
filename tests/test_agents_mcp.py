@@ -51,7 +51,7 @@ class AgentsAndMcpTest(unittest.TestCase):
         manifest = json.loads(resps[5]["result"]["contents"][0]["text"])
         self.assertEqual(manifest["mcp"]["tools"], list(MCP_TOOL_NAMES))
         lint_rules = json.loads(resps[6]["result"]["contents"][0]["text"])
-        self.assertEqual(len(lint_rules), 16)
+        self.assertEqual(len(lint_rules), 24)
         media_res = json.loads(resps[7]["result"]["content"][0]["text"])
         self.assertGreaterEqual(media_res["count"], 9)
         self.assertFalse(resps[8]["result"]["isError"])

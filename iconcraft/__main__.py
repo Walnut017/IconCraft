@@ -90,6 +90,10 @@ def _register_catalog(subs, recipes: tuple[str, ...], font_modes: tuple[str, ...
     cat_subs.add_parser("diagrams", help="List built-in and registered plugin diagram types, shapes, and styles")
     cat_subs.add_parser("agents", help="Show mainstream AI agent compatibility status and MCP tool inventory")
 
+    p_arch = cat_subs.add_parser("archetypes", help="List 14 orthogonal parameterized scene archetypes")
+    p_arch.add_argument("--preset", default=None, help="Optional canvas preset filter (e.g. slide-16x9, social-3x4)")
+    cat_subs.add_parser("art-directions", help="List 8 orthogonal Art Direction recipes")
+
 
 def run():
     from . import assets
@@ -150,10 +154,12 @@ def run():
     p_export.add_argument("--pptx-mode", choices=("image", "editable"), default="image", help="PPTX output mode (image snapshot or editable DrawingML)")
     p_export.add_argument("--scale", type=int, choices=(2, 3), default=None, help="Raster DPI scale (2 or 3)")
 
-    p_lint = subs.add_parser("lint", help="Lint HTML/SVG outputs against IconCraft IC001-IC012 + browser IC101-IC104 rules")
-    p_lint.add_argument("target", type=Path, help="HTML/SVG file or directory to inspect")
+    p_lint = subs.add_parser("lint", help="Lint HTML/SVG/PPTX outputs against IC001-IC012, IC101-IC106, IC201-IC206 & ECMA-376 rules")
+    p_lint.add_argument("target", type=Path, help="HTML/SVG/PPTX file or directory to inspect")
     p_lint.add_argument("--strict", action="store_true", help="Treat warnings as failures")
-    p_lint.add_argument("--browser", action="store_true", help="Also run offline Chromium IC101-IC104 visual/overflow/network audit")
+    p_lint.add_argument("--browser", action="store_true", help="Also run offline Chromium IC101-IC106 visual/overflow/font/density audit")
+    p_lint.add_argument("--wechat", action="store_true", help="Run WeChat Official Account 2026 compliance rules (IC201-IC206)")
+    p_lint.add_argument("--ooxml", action="store_true", help="Validate .pptx archives against strict ECMA-376 rules")
     p_lint.add_argument("--theme", choices=recipes, default=None, help="Explicit theme for IC104 whitespace/accent budget check")
     p_lint.add_argument("--format", choices=("json", "text"), default="text")
 
@@ -295,6 +301,8 @@ def run():
                 "vendor_bundles": summary["vendor_bundles"],
                 "mcp_tools": summary["mcp_tools"],
                 "agent_targets": summary["agent_targets"],
+                "archetypes": summary["archetypes"],
+                "art_directions": summary["art_directions"],
                 "vendor_verified": reg_check["ok"],
             },
             "user_assets": user_assets,
@@ -430,6 +438,10 @@ def run():
             return registry.list_resources("diagrams")
         if kind == "agents":
             return registry.list_resources("agents")
+        if kind == "archetypes":
+            return registry.list_resources("archetypes", category=args.preset)
+        if kind == "art-directions":
+            return registry.list_resources("art_directions")
 
     if args.action == "export":
         from .export import export_artifact
@@ -476,7 +488,14 @@ def run():
 
     if args.action == "lint":
         from .lint import lint_path
-        rep = lint_path(args.target, strict=args.strict, browser=args.browser, theme=args.theme)
+        rep = lint_path(
+            args.target,
+            strict=args.strict,
+            browser=args.browser,
+            theme=args.theme,
+            wechat=args.wechat,
+            ooxml=args.ooxml,
+        )
         if args.format == "json":
             out = rep.to_dict()
             out["status"] = "OK" if rep.ok else "REVIEW"

@@ -31,7 +31,9 @@ class CliV3Tests(unittest.TestCase):
         self.assertEqual(doc["design_system"]["font_modes"], 9)
         self.assertEqual(doc["design_system"]["charts"], 7)
         self.assertEqual(doc["design_system"]["export_presets"], 7)
-        self.assertEqual(doc["design_system"]["lint_rules"], 16)
+        self.assertEqual(doc["design_system"]["lint_rules"], 24)
+        self.assertEqual(doc["design_system"]["archetypes"], 14)
+        self.assertEqual(doc["design_system"]["art_directions"], 8)
         self.assertEqual(doc["design_system"]["radix_scales"], 31)
         self.assertEqual(doc["design_system"]["open_color_hues"], 13)
 
@@ -120,7 +122,7 @@ class CliV3Tests(unittest.TestCase):
         ds = doc["design_system"]
         self.assertEqual(ds["components"], 18)
         self.assertEqual(ds["css_layers"], 3)
-        self.assertEqual(ds["lint_rules"], 16)
+        self.assertEqual(ds["lint_rules"], 24)
         self.assertEqual(ds["charts"], 7)
         self.assertEqual(ds["export_presets"], 7)
         self.assertEqual(ds["locked_files"], 41)
