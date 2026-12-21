@@ -161,6 +161,8 @@ def export_artifact(
     heading_font: str | None = None,
     body_font: str | None = None,
     art_direction: str | None = None,
+    brand_ref: str | None = None,
+    workspace_dir: Path | str | None = None,
     auto_paginate: bool | None = None,
     scale: int | None = None,
     pptx_mode: str = "image",
@@ -194,6 +196,8 @@ def export_artifact(
             heading_font_override=heading_font,
             body_font_override=body_font,
             art_direction_override=art_direction,
+            brand_ref_override=brand_ref,
+            workspace_dir=workspace_dir,
             auto_paginate=auto_paginate,
         )
     else:
@@ -212,6 +216,8 @@ def export_artifact(
                 heading_font_override=heading_font,
                 body_font_override=body_font,
                 art_direction_override=art_direction,
+                brand_ref_override=brand_ref,
+                workspace_dir=workspace_dir or base_dir,
                 auto_paginate=auto_paginate,
             )
         elif src_p.suffix.lower() in (".html", ".htm"):

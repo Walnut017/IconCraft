@@ -34,6 +34,10 @@ def user_media_dir() -> Path:
     return iconcraft_home() / "media"
 
 
+def user_brands_dir() -> Path:
+    return iconcraft_home() / "brands"
+
+
 def ensure_user_layout() -> dict[str, Path]:
     dirs = {
         "home": iconcraft_home(),
@@ -42,6 +46,7 @@ def ensure_user_layout() -> dict[str, Path]:
         "fonts": user_fonts_dir(),
         "shapes": user_shapes_dir(),
         "media": user_media_dir(),
+        "brands": user_brands_dir(),
     }
     for p in dirs.values():
         p.mkdir(parents=True, exist_ok=True)
@@ -51,6 +56,7 @@ def ensure_user_layout() -> dict[str, Path]:
 __all__ = [
     "ensure_user_layout",
     "iconcraft_home",
+    "user_brands_dir",
     "user_custom_dir",
     "user_fonts_dir",
     "user_icons_dir",

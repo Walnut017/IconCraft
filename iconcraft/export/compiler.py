@@ -719,6 +719,8 @@ def compile_spec(
     heading_font_override: str | None = None,
     body_font_override: str | None = None,
     art_direction_override: str | None = None,
+    brand_ref_override: str | None = None,
+    workspace_dir: Path | str | None = None,
     auto_paginate: bool | None = None,
     registry: DesignRegistry | None = None,
 ) -> CompiledDocument:
@@ -736,6 +738,27 @@ def compile_spec(
         font_mode_override=font_mode_override,
         art_direction_override=art_direction_override,
     )
+    brand_hex: str | None = None
+    eff_brand_ref = brand_ref_override if brand_ref_override is not None else (ir.brand_ref or spec.get("brand"))
+    if eff_brand_ref:
+        from ..director.brand import resolve_brand
+        kit = resolve_brand(eff_brand_ref, workspace_dir=workspace_dir)
+        if kit is not None:
+            brand_hex = kit.primary_hex
+            ir.brand_ref = kit.brand_id
+            if not theme_override and not spec.get("theme") and not spec.get("art_direction") and kit.mood:
+                ir.theme = kit.mood
+            if not font_mode_override and not ir.font_mode and kit.font_mode:
+                ir.font_mode = kit.font_mode
+            if not display_font_override and not ir.display_font and kit.display_font:
+                ir.display_font = kit.display_font
+            if not heading_font_override and not ir.heading_font and kit.heading_font:
+                ir.heading_font = kit.heading_font
+            if not body_font_override and not ir.body_font and kit.body_font:
+                ir.body_font = kit.body_font
+            if not ir.footer and kit.footer_text:
+                ir.footer = kit.footer_text
+
     eff_paginate = bool(ir.auto_paginate if auto_paginate is None else auto_paginate)
     pagination_log: list[dict[str, Any]] = []
     if eff_paginate:
@@ -772,6 +795,7 @@ def compile_spec(
 
     bundle = reg.resolve_bundle(
         theme=theme_name,
+        brand=brand_hex,
         font_mode=font_mode,
         display_font=display_font,
         heading_font=heading_font,
@@ -809,6 +833,7 @@ def compile_spec(
             theme=bundle.theme,
             registry=reg,
             resolved_shapes=bundle.shapes,
+            footer_fallback=ir.footer,
         )
         full_html = _wrap_html_doc(doc_title, head_assets, css_layout, inner)
         return CompiledDocument(

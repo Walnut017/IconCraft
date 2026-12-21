@@ -25,9 +25,9 @@ class AgentsAndMcpTest(unittest.TestCase):
     def test_mcp_self_test_and_protocol_edge_cases(self) -> None:
         rep = self_test()
         self.assertTrue(rep["ok"])
-        self.assertEqual(rep["tools_count"], 14)
-        self.assertEqual(rep["resources_count"], 8)
-        self.assertEqual(rep["protocol"], "2025-03-26")
+        self.assertEqual(rep["tools_count"], 17)
+        self.assertEqual(rep["resources_count"], 10)
+        self.assertEqual(rep["protocol"], "2025-06-18")
 
         msgs = [
             "not json {",

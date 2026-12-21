@@ -13,14 +13,17 @@ from .mcp_server import (
     self_test,
     serve_stdio,
 )
+from .resource_store import ResourceStore, get_resource_store
 
 __all__ = [
     "AGENT_TARGETS",
     "MCP_RESOURCE_URIS",
     "MCP_TOOL_NAMES",
     "SUPPORTED_PROTOCOLS",
+    "ResourceStore",
     "agent_status",
     "build_capability_manifest",
+    "get_resource_store",
     "handle_rpc_message",
     "init_agent_configs",
     "self_test",

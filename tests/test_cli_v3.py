@@ -128,7 +128,7 @@ class CliV3Tests(unittest.TestCase):
         self.assertEqual(ds["locked_files"], 41)
         self.assertEqual(ds["media"], 9)
         self.assertEqual(ds["diagram_types"], 8)
-        self.assertEqual(ds["mcp_tools"], 14)
+        self.assertEqual(ds["mcp_tools"], 17)
         self.assertEqual(ds["agent_targets"], 5)
 
         comps = json.loads(run_cli("catalog", "components").stdout)

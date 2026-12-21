@@ -244,6 +244,72 @@ def run():
     ag_status.add_argument("--dir", type=Path, default=None)
     ag_subs.add_parser("manifest", help="Print machine-readable IconCraft capability manifest JSON")
 
+    # Stage 7 Top-Layer Director CLI: plan, compose, refine, brand
+    p_plan = subs.add_parser("plan", help="Deterministically plan Markdown/outline/spec into Canonical Document IR v4")
+    plan_src = p_plan.add_mutually_exclusive_group(required=True)
+    plan_src.add_argument("source", nargs="?", type=Path, help="Input Markdown (.md) or JSON outline/spec file")
+    plan_src.add_argument("--text", help="Inline Markdown/text outline")
+    p_plan.add_argument("--intent", default=None)
+    p_plan.add_argument("--preset", default=None)
+    p_plan.add_argument("--art-direction", default=None)
+    p_plan.add_argument("--theme", choices=recipes, default=None)
+    p_plan.add_argument("--font-mode", choices=font_modes, default=None)
+    p_plan.add_argument("--brand", default=None, help="Brand hex ('#006B54'), BrandKit ID, or JSON/DTCG file path")
+    p_plan.add_argument("--no-paginate", action="store_true")
+    p_plan.add_argument("--out", type=Path, default=None, help="Optional path to save generated IR v4 JSON")
+
+    p_compose = subs.add_parser("compose", help="Export, lint (24 rules + OOXML), and bounded auto-heal (<=2 rounds with rollback)")
+    p_compose.add_argument("source", type=Path, help="Input Markdown (.md), IR v4 (.json), or PageSpec/DeckSpec (.json)")
+    p_compose.add_argument("--out", type=Path, required=True, help="Output directory")
+    p_compose.add_argument("--formats", nargs="+", choices=("html", "portable-html", "wechat-html", "png", "pdf", "pptx"), default=("html", "png"))
+    p_compose.add_argument("--intent", default=None)
+    p_compose.add_argument("--preset", default=None)
+    p_compose.add_argument("--art-direction", default=None)
+    p_compose.add_argument("--theme", choices=recipes, default=None)
+    p_compose.add_argument("--font-mode", choices=font_modes, default=None)
+    p_compose.add_argument("--brand", default=None)
+    p_compose.add_argument("--pptx-mode", choices=("image", "editable"), default="editable")
+    p_compose.add_argument("--max-heal-rounds", type=int, default=2)
+    p_compose.add_argument("--no-browser-lint", action="store_true")
+    p_compose.add_argument("--no-paginate", action="store_true")
+    p_compose.add_argument("--rasterize-display-titles", action="store_true")
+    p_compose.add_argument("--wechat-rasterize", action="store_true")
+
+    p_refine = subs.add_parser("refine", help="Surgically patch a single page or node inside IR v4 (SHA-256 Edit Locality)")
+    p_refine.add_argument("ir_file", type=Path, help="Existing IR v4 JSON file")
+    p_refine.add_argument("--page", default=None, help="Target page_id (e.g. p02)")
+    p_refine.add_argument("--page-index", type=int, default=None, help="1-based page index")
+    p_refine.add_argument("--node", default=None, help="Target node_id (e.g. p02_b_00)")
+    p_refine.add_argument("--patch", required=True, help="JSON dict patch to apply")
+    p_refine.add_argument("--out-ir", type=Path, default=None, help="Optional output path for refined IR (defaults to overwrite)")
+    p_refine.add_argument("--export-dir", type=Path, default=None, help="Optional directory to re-export after refine")
+    p_refine.add_argument("--formats", nargs="+", choices=("html", "portable-html", "wechat-html", "png", "pdf", "pptx"), default=("html", "png"))
+    p_refine.add_argument("--pptx-mode", choices=("image", "editable"), default="editable")
+
+    p_brand = subs.add_parser("brand", help="Manage Brand Kits and W3C DTCG 2025.10 tokens (isolated under ICONCRAFT_HOME)")
+    br_subs = p_brand.add_subparsers(dest="brand_cmd", required=True)
+    br_init = br_subs.add_parser("init", help="Create or update a Brand Kit")
+    br_init.add_argument("--id", dest="brand_id", required=True)
+    br_init.add_argument("--name", default="")
+    br_init.add_argument("--primary", required=True, help="Brand primary hex color (e.g. '#006B54')")
+    br_init.add_argument("--mood", choices=recipes, default="apple-minimal")
+    br_init.add_argument("--font-mode", choices=font_modes, default=None)
+    br_init.add_argument("--art-direction", default=None)
+    br_init.add_argument("--footer", default="")
+    br_init.add_argument("--scope", choices=("user", "project"), default="user")
+    br_subs.add_parser("list", help="List workspace and user Brand Kits")
+    br_show = br_subs.add_parser("show", help="Show a resolved Brand Kit and derived WCAG AA palette summary")
+    br_show.add_argument("brand_ref")
+    br_exp = br_subs.add_parser("export-dtcg", help="Export a Brand Kit as W3C DTCG 2025.10 JSON")
+    br_exp.add_argument("brand_ref")
+    br_exp.add_argument("--out", type=Path, default=None)
+    br_imp = br_subs.add_parser("import-dtcg", help="Import a W3C DTCG 2025.10 JSON file as a Brand Kit")
+    br_imp.add_argument("file", type=Path)
+    br_imp.add_argument("--id", dest="brand_id", default=None)
+    br_imp.add_argument("--name", default=None)
+    br_imp.add_argument("--mood", choices=recipes, default=None)
+    br_imp.add_argument("--scope", choices=("user", "project"), default="user")
+
     assets.register(subs)
 
     diag = subs.add_parser("diagram", help="Render architectural diagrams or Mermaid sources offline")
@@ -589,6 +655,140 @@ def run():
             return agent_status(args.dir)
         if args.agent_cmd == "manifest":
             return build_capability_manifest()
+
+    if args.action == "plan":
+        from .director import plan_document
+        src = args.text if args.text is not None else args.source
+        plan = plan_document(
+            src,
+            intent=args.intent,
+            preset=args.preset,
+            art_direction=args.art_direction,
+            theme=args.theme,
+            font_mode=args.font_mode,
+            brand_ref=args.brand,
+            auto_paginate=not args.no_paginate,
+        )
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(json.dumps(plan["ir"], ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+            out = {k: v for k, v in plan.items() if k != "ir"}
+            out["ir_path"] = str(args.out)
+            return out
+        return plan
+
+    if args.action == "compose":
+        from .director import compose_and_heal
+        rep = compose_and_heal(
+            args.source,
+            args.out,
+            formats=tuple(args.formats),
+            intent=args.intent,
+            preset=args.preset,
+            art_direction=args.art_direction,
+            theme=args.theme,
+            font_mode=args.font_mode,
+            brand_ref=args.brand,
+            pptx_mode=args.pptx_mode,
+            auto_paginate=not args.no_paginate,
+            max_heal_rounds=args.max_heal_rounds,
+            browser_lint=not args.no_browser_lint,
+            rasterize_display_titles=args.rasterize_display_titles,
+            wechat_rasterize=args.wechat_rasterize,
+        )
+        return {k: v for k, v in rep.items() if k != "ir"}
+
+    if args.action == "refine":
+        from .director import refine_ir
+        from .export import export_artifact
+        ir_data = json.loads(args.ir_file.read_text(encoding="utf8"))
+        patch_obj = json.loads(args.patch)
+        if not isinstance(patch_obj, dict):
+            raise ValueError("--patch must be a JSON object")
+        res = refine_ir(
+            ir_data,
+            page_id=args.page,
+            page_index=args.page_index,
+            node_id=args.node,
+            patch=patch_obj,
+        )
+        dest_ir = args.out_ir or args.ir_file
+        dest_ir.parent.mkdir(parents=True, exist_ok=True)
+        dest_ir.write_text(json.dumps(res["ir"], ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+        out = {
+            "ir_path": str(dest_ir),
+            "modified_pages": res["modified_pages"],
+            "unchanged_pages": res["unchanged_pages"],
+            "content_digest": res["content_digest"],
+        }
+        if args.export_dir:
+            exp = export_artifact(
+                res["ir"],
+                args.export_dir,
+                formats=tuple(args.formats),
+                pptx_mode=args.pptx_mode,
+                auto_paginate=False,
+            )
+            out["export"] = {"ok": exp["ok"], "outputs": exp["outputs"], "blocked_requests": exp["blocked_requests"]}
+        return out
+
+    if args.action == "brand":
+        from .director import (
+            BrandKit,
+            brand_to_theme,
+            export_brand_dtcg,
+            import_brand_dtcg,
+            list_brands,
+            resolve_brand,
+            save_brand,
+        )
+        bcmd = args.brand_cmd
+        if bcmd == "init":
+            kit = BrandKit(
+                brand_id=args.brand_id,
+                name=args.name or args.brand_id,
+                primary_hex=args.primary,
+                mood=args.mood,
+                font_mode=args.font_mode,
+                art_direction=args.art_direction,
+                footer_text=args.footer,
+            )
+            saved = save_brand(kit, scope=args.scope)
+            return {"ok": True, "path": str(saved), "brand": kit.to_dict()}
+        if bcmd == "list":
+            return {"brands": list_brands()}
+        if bcmd == "show":
+            kit = resolve_brand(args.brand_ref)
+            if kit is None:
+                raise FileNotFoundError(f"Brand kit {args.brand_ref!r} not found")
+            th = brand_to_theme(kit)
+            return {
+                "brand": kit.to_dict(include_source=True),
+                "derived_theme": {
+                    "name": th.name,
+                    "font_mode": th.font_mode,
+                    "brand_primary": th.brand_primary,
+                    "brand_secondary": th.brand_secondary,
+                    "canvas_bg": th.canvas_bg,
+                    "surface_bg": th.surface_bg,
+                    "ink_primary": th.ink_primary,
+                    "ink_on_accent": th.ink_on_accent,
+                },
+            }
+        if bcmd == "export-dtcg":
+            kit = resolve_brand(args.brand_ref)
+            if kit is None:
+                raise FileNotFoundError(f"Brand kit {args.brand_ref!r} not found")
+            dtcg = export_brand_dtcg(kit)
+            if args.out:
+                args.out.parent.mkdir(parents=True, exist_ok=True)
+                args.out.write_text(json.dumps(dtcg, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+                return {"ok": True, "out": str(args.out), "brand_id": kit.brand_id}
+            return dtcg
+        if bcmd == "import-dtcg":
+            kit = import_brand_dtcg(args.file, brand_id=args.brand_id, name=args.name, mood=args.mood)
+            saved = save_brand(kit, scope=args.scope)
+            return {"ok": True, "path": str(saved), "brand": kit.to_dict()}
 
     raise Problem("INVALID_ACTION", str(args.action))
 

@@ -1,19 +1,25 @@
 ---
 name: iconcraft
-description: Offline-first visual design asset OS for AI agents (Codex, DeepSeek, Qwen, Gemini, Claude). Provides 21,393 local SVG icons, 17 Chinese/Latin font packs (including full-weight variable Noto Sans/Serif SC and WenKai Regular+Bold) across 9 typography modes, 3-tier Radix/Open-Color/Open-Props design tokens, 18 curated SVG shapes, 7 offline vector chart primitives, 18 UI/Prose/Display components, live DOM connectors (ic-xarrows), freehand/rough annotations, a multi-medium exporter (portable HTML, WeChat inline HTML, PNG, PDF, 16:9 OOXML PPTX), and a 16-rule static+browser design linter (`iconcraft lint`). Zero external network APIs or CDNs.
+description: Offline-first visual design OS for AI agents (Codex, Claude Code, Antigravity, WorkBuddy, DeepSeek, Qwen). Provides 21,393 local SVG icons, 17 Chinese/Latin font packs across 9 modes, 10 WCAG AA themes, 14 scene archetypes, 8 art directions, DTCG Brand Kits, DOM-measured editable DrawingML PPTX, WeChat 2026 adapter, bounded Auto-Heal, 24-rule layered linter, and zero-loss MCP v4 (17 tools, ResourceLink). Zero external network APIs or CDNs.
 ---
 
-# IconCraft v3.0 · Agent Operating Guide
+# IconCraft v4.0 · Agent Operating Guide
 
-Run commands from the repository root (`python3 -m iconcraft ...`) or import `iconcraft` in Python. Always deliver assets strictly **offline** (zero `https://` CDNs, fonts, or unverified third-party assets).
+Run commands from the repository root (`python3 -m iconcraft ...`), use the zero-loss MCP v4 server (`python3 -S -m iconcraft mcp`), or import `iconcraft` in Python. Always deliver assets strictly **offline** (zero `https://` CDNs, fonts, or unverified third-party assets).
 
-## Mandatory 5-Step Workflow
+## 3-Step Golden Workflow (Recommended)
+
+1. **`iconcraft plan outline.md --brand '#006B54' --out build/ir.json`** (`iconcraft_plan` MCP): Convert Markdown/outline into Canonical IR v4 with intent routing, anti-monotony archetype rhythm, cross-slide icon deduplication, and zero-loss pagination. Returns a compact summary + `ir_handle` (`ResourceLink`).
+2. **`iconcraft compose build/ir.json --out build/out --formats html png pptx --pptx-mode editable`** (`iconcraft_compose` MCP): Export, lint (24 rules + ECMA-376), and run bounded Auto-Heal (<=2 rounds with monotonic rollback & `content_digest` lock).
+3. **`iconcraft refine build/ir.json --page p02 --patch '{"density":"compact"}'`** (`iconcraft_refine` MCP): Surgically patch a single page or node without mutating sibling pages (SHA-256 Edit Locality).
+
+## Legacy / Fine-Grained 5-Step Workflow
 
 1. **Environment Health Check**
    ```sh
    python3 -m iconcraft doctor
    ```
-   Verify `lock_verified: true`, `vendor_verified: true`, `fonts: 17`, `charts: 7`, `export_presets: 7`, `lint_rules: 16`, and available renderers (`chrome` / `playwright`). Never run `pip install` or curl external assets at runtime.
+   Verify `lock_verified: true`, `vendor_verified: true`, `fonts: 17`, `archetypes: 14`, `art_directions: 8`, `charts: 7`, `export_presets: 7`, `lint_rules: 24`, `mcp_tools: 17`, and available renderers (`chrome` / `playwright`). Never run `pip install` or curl external assets at runtime.
 
 2. **Search & Inspect Exact Asset IDs (Never Guess Names)**
    ```sh

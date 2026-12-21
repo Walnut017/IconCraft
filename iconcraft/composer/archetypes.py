@@ -319,10 +319,11 @@ def emit_archetype_css() -> str:
         ".ic-arch-kpi-insights { display: flex; flex-direction: column; gap: var(--ic-gap); min-width: 0; }\n"
         ".ic-arch-kpi-insights > .ic-node-wrap { flex: 1 1 0; }\n"
         # 4. bento-asymmetric
-        ".ic-arch-bento { flex: 1 1 auto; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--ic-gap); align-items: stretch; min-height: 0; }\n"
-        ".ic-arch-bento-hero { grid-column: span 6; grid-row: span 2; display: flex; flex-direction: column; min-width: 0; }\n"
-        ".ic-arch-bento-tile { grid-column: span 3; display: flex; flex-direction: column; min-width: 0; }\n"
-        ".ic-arch-bento-tile-wide { grid-column: span 6; display: flex; flex-direction: column; min-width: 0; }\n"
+        ".ic-arch-bento { flex: 1 1 auto; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: var(--ic-gap); align-items: stretch; min-height: 0; }\n"
+        ".ic-arch-bento-hero { grid-column: span 6; grid-row: span 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; }\n"
+        ".ic-arch-bento-hero > .ic-node-wrap, .ic-arch-bento-tile > .ic-node-wrap, .ic-arch-bento-tile-wide > .ic-node-wrap { flex: 1 1 auto; }\n"
+        ".ic-arch-bento-tile { grid-column: span 3; display: flex; flex-direction: column; min-width: 0; min-height: 0; }\n"
+        ".ic-arch-bento-tile-wide { grid-column: span 6; display: flex; flex-direction: column; min-width: 0; min-height: 0; }\n"
         # 5. split-visual
         ".ic-arch-split { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr); gap: calc(var(--ic-gap) * 1.2); align-items: center; min-height: 0; }\n"
         ".ic-arch-split.is-flip { grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr); }\n"
@@ -335,6 +336,7 @@ def emit_archetype_css() -> str:
         # 7. comparison-matrix
         ".ic-arch-compare-pair { flex: 1 1 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--ic-gap) * 1.2); align-items: stretch; }\n"
         ".ic-arch-compare-panel { background: var(--surface-bg); border: 1px solid var(--border-hairline); border-radius: var(--radius-card); padding: var(--ic-card-pad); display: flex; flex-direction: column; gap: calc(var(--ic-gap) * 0.65); border-top: 6px solid var(--brand-primary); }\n"
+        ".ic-arch-compare-panel > .ic-node-wrap { flex: 1 1 auto; }\n"
         ".ic-arch-compare-panel.is-b { border-top-color: var(--brand-secondary); }\n"
         # 8. timeline-roadmap
         ".ic-arch-timeline-h { flex: 1 1 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--ic-gap); align-items: center; position: relative; }\n"
@@ -499,7 +501,13 @@ def render_archetype_body(
         if heroes:
             items_html.append(f'<div class="ic-arch-bento-hero">{_r(heroes[0])}</div>')
         for idx, tile in enumerate(tiles):
-            cls = "ic-arch-bento-tile-wide" if (len(tiles) <= 2 or (len(tiles) == 3 and idx == 2)) else "ic-arch-bento-tile"
+            n = len(tiles)
+            if n <= 2 or (n == 3 and idx == 2):
+                cls = "ic-arch-bento-tile-wide"
+            elif n >= 5 and idx >= 4:
+                cls = "ic-arch-bento-tile-wide" if (n - 4) <= 2 else "ic-arch-bento-tile"
+            else:
+                cls = "ic-arch-bento-tile"
             items_html.append(f'<div class="{cls}">{_r(tile)}</div>')
         return f'<section class="ic-arch-bento">{"".join(items_html)}</section>', False
 

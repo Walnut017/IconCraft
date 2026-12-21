@@ -1,7 +1,7 @@
 {
   "name": "iconcraft",
-  "version": "3.0.0",
-  "description": "Offline-first visual design system & asset orchestrator (icons, multi-style fonts, WCAG AA themes, shapes, textures, charts, diagrams, editable PPTX, linter).",
+  "version": "4.0.0",
+  "description": "Offline-first visual design system & orchestrator (21k+ icons, 17 fonts, 14 archetypes, 8 art directions, DTCG Brand Kit, DOM-measured editable PPTX, WeChat 2026, Auto-Heal & zero-loss MCP v4).",
   "mcpServers": "./.mcp.json",
   "skills": "./.claude/skills"
 }

@@ -32,10 +32,14 @@ def build_capability_manifest() -> dict[str, Any]:
         "cli_entrypoints": {
             "doctor": "python3 -m iconcraft doctor",
             "search": "python3 -m iconcraft search <query>",
-            "catalog": "python3 -m iconcraft catalog <shapes|components|fonts|font-modes|themes|charts|diagrams|media|presets|arrows|annotations|agents>",
+            "catalog": "python3 -m iconcraft catalog <shapes|components|fonts|font-modes|themes|charts|diagrams|media|presets|arrows|annotations|archetypes|art-directions|agents>",
             "bundle": "python3 -m iconcraft bundle --theme <id> [--font-mode <m>] [--display-font <f>]",
-            "export": "python3 -m iconcraft export --spec <file.json> --out <dir> --format html,png,pdf,pptx,wechat-html,portable-html [--pptx-mode image|editable]",
-            "lint": "python3 -m iconcraft lint <file.html> [--browser] [--strict]",
+            "plan": "python3 -m iconcraft plan <outline.md> [--intent <id>] [--brand <#HEX|id>] [--out <ir.json>]",
+            "compose": "python3 -m iconcraft compose <outline.md|ir.json> --out <dir> [--formats html png pptx] [--pptx-mode editable]",
+            "refine": "python3 -m iconcraft refine <ir.json> --page <p02> [--node <id>] --patch '<json>' [--out-ir <ir.json>]",
+            "brand": "python3 -m iconcraft brand <init|list|show|export-dtcg|import-dtcg>",
+            "export": "python3 -m iconcraft export <file.json> --out <dir> --formats html png pdf pptx wechat-html portable-html [--pptx-mode image|editable]",
+            "lint": "python3 -m iconcraft lint <file> [--browser] [--wechat] [--ooxml] [--strict]",
             "ingest": "python3 -m iconcraft ingest <icon|shape|font|media|batch|iconify|list|remove> ...",
             "agent": "python3 -m iconcraft agent <init|status|manifest> ...",
         },
@@ -68,59 +72,61 @@ def _render_playbook_md(target_label: str) -> str:
     return (
         f"---\n"
         f"name: iconcraft\n"
-        f"description: Offline-first visual design system & asset orchestrator (21k+ icons, 17 multi-style font packs, 10 WCAG AA themes, 18 shapes, 9 local textures/backdrops, 7 vector charts, 8 diagram types + Mermaid, 18 UI/prose/display components, editable DrawingML PPTX, design linter, asset ingest, and MCP server).\n"
+        f"description: Offline-first visual design system & orchestrator (21k+ icons, 17 multi-style font packs, 10 WCAG AA themes, 14 archetypes, 8 art directions, 18 shapes, 9 local textures/backdrops, 7 vector charts, 8 diagram types + Mermaid, 18 components, DOM-measured editable PPTX, WeChat 2026 adapter, DTCG Brand Kit, bounded Auto-Heal, and zero-loss MCP v4).\n"
         f"---\n\n"
-        f"# IconCraft v3.0 — Agent Playbook ({target_label})\n\n"
+        f"# IconCraft v4.0 — Agent Playbook ({target_label})\n\n"
         "Use IconCraft's **100% offline, SHA-256 locked** design system instead of hand-coding raw SVG paths, arbitrary hex colors, or external CDN URLs.\n\n"
-        "## Core Workflow\n\n"
-        "1. **Health & Discovery**: Run `iconcraft_doctor` (MCP) or `python3 -m iconcraft doctor`. Search across every vault with `iconcraft_search` or `python3 -m iconcraft search <query>`.\n"
-        "2. **Tokens & Multi-Style Typography**: Choose one of 10 WCAG AA themes (`apple-minimal`, `linear-dark`, `vercel-noir`, `editorial-warm`, `gov-redhead`, `weibei-ink`, `glass-aurora`, `xuan-paper`, `xiaohongshu-pop`, `swiss-grid`) and 9 font modes (or override slots via `display_font`, `heading_font`, `body_font`).\n"
-        "3. **Compose With Offline Assets**:\n"
-        "   - **Icons**: 21,393+ cleaned `currentColor` icons (`iconcraft_icons` / `catalog icons`).\n"
-        "   - **Shapes & Textures**: 18 curated SVG shapes + 11 parametric generators (`iconcraft_shape`) and 9 local backdrops/textures/photos (`iconcraft_media`).\n"
-        "   - **Charts**: 7 offline SVG charts (`bar`, `line`, `donut`, `gauge`, `radar`, `heatmap`, `funnel`) via `iconcraft_chart`.\n"
-        "   - **Diagrams**: 8 built-in topologies + Mermaid flowchart/sequence + plugin extensions via `iconcraft_diagram` or `{\"type\": \"diagram\", ...}` blocks inside PageSpec/DeckSpec.\n"
-        "   - **Components**: 18 commercial-grade UI, prose (`gov-document`, `article`), and display components (`magic-card`, `bento-spotlight`, `stamp-title`, etc.).\n"
-        "4. **Export**: Use `iconcraft_export` or `python3 -m iconcraft export --spec spec.json --out out/ --format html,png,pdf,pptx,wechat-html,portable-html --pptx-mode editable|image`.\n"
-        "5. **Verify**: Always run `iconcraft_lint` (or `python3 -m iconcraft lint out/index.html --browser --strict`) and fix any `IC001`–`IC104` issues before finalizing.\n"
-        "6. **Extend**: Ingest user icons, shapes, multi-weight fonts, media, or offline Iconify JSON packs via `iconcraft_ingest` or `python3 -m iconcraft ingest ...` (stored in `$ICONCRAFT_HOME` or `~/.iconcraft`).\n\n"
+        "## 3-Step Golden Workflow (Recommended — Lowest Token Cost)\n\n"
+        "1. **Plan (`iconcraft_plan` / `iconcraft plan`)**: Convert Markdown/outline/spec into Canonical Document IR v4 with intent routing, anti-monotony archetype rhythm, cross-slide icon deduplication, and zero-loss pagination. Returns a compact summary + `ir_handle` (`ResourceLink`).\n"
+        "2. **Compose & Auto-Heal (`iconcraft_compose` / `iconcraft compose`)**: Pass `ir_handle` (or Markdown/IR directly) to export HTML / 2×-3× PNG / PDF / WeChat 2026 HTML / DOM-measured editable DrawingML PPTX, run all 24 lint rules + ECMA-376 validator, and execute bounded Auto-Heal (<=2 rounds with monotonic rollback & `content_digest` lock).\n"
+        "3. **Surgical Refine (`iconcraft_refine` / `iconcraft refine`)**: Patch a single `page_id` or `node_id` without touching sibling pages (SHA-256 Edit Locality).\n\n"
+        "## Zero-Loss MCP v4 Rules (`2025-06-18`)\n\n"
+        "- Default `detail='summary'` keeps every response `< 1,500 Tokens` via `ResourceLink` dual-channel handles (`bundle_handle`, `theme_handle`, `ir_handle`).\n"
+        "- Pass `detail='index'` + `offset`/`limit` to browse vaults, or `detail='full'` / `resources/read(resource_uri)` only when raw CSS/SVG source bytes are explicitly required.\n"
+        "- All 21,393+ icons, 17 fonts, 18 shapes, 9 media, 18 components, 14 archetypes, and 8 art directions remain **100% lossless and reachable**.\n"
+        "- Manage custom brand palettes (W3C DTCG 2025.10) with `python3 -m iconcraft brand <init|list|show|export-dtcg|import-dtcg>` or pass `brand_ref='#RRGGBB'`.\n\n"
         "## Hard Rules\n\n"
         "- Never emit external URLs (`https://fonts.googleapis.com`, CDNs, remote `<img>` links).\n"
         "- Never hand-code complex icon `<path>` elements or uncalibrated hex text colors; resolve via `iconcraft_bundle` / `iconcraft_theme`.\n"
-        "- Prefer `--pptx-mode editable` when users want selectable/editable PowerPoint slides.\n"
+        "- Always use `--pptx-mode editable` (default in `compose`) for DOM-measured editable PowerPoint slides.\n"
+        "- Always pass strict lint (`IC001`–`IC012`, `IC101`–`IC106`, `IC201`–`IC206`, ECMA-376 OOXML) before finalizing.\n"
     )
 
 
 def _render_codex_agents_md() -> str:
     return (
-        "# IconCraft v3.0 — Repository Agent Instructions\n\n"
-        "This repository is an **offline-first visual design system and asset scheduler**.\n"
-        "All agents (Codex, Claude Code, Antigravity, WorkBuddy, DeepSeek, Qwen) should route design work through IconCraft's local vaults and MCP server (`python3 -S -m iconcraft mcp`).\n\n"
+        "# IconCraft v4.0 — Repository Agent Instructions\n\n"
+        "This repository is an **offline-first visual design system, middle-layer composer, and top-layer director**.\n"
+        "All agents (Codex, Claude Code, Antigravity, WorkBuddy, DeepSeek, Qwen) should route design work through IconCraft's local vaults and zero-loss MCP v4 server (`python3 -S -m iconcraft mcp`).\n\n"
         "## Quick Commands\n\n"
         "- Verify integrity & counts: `python3 -m iconcraft doctor`\n"
+        "- **3-Step Golden Flow**:\n"
+        "  1. `python3 -m iconcraft plan outline.md --brand '#006B54' --out build/ir.json`\n"
+        "  2. `python3 -m iconcraft compose build/ir.json --out build/out --formats html png pptx --pptx-mode editable`\n"
+        "  3. `python3 -m iconcraft refine build/ir.json --page p02 --patch '{\"density\":\"compact\"}'`\n"
+        "- Brand Kits (W3C DTCG 2025.10): `python3 -m iconcraft brand <init|list|show|export-dtcg|import-dtcg>`\n"
         "- Discover resources (EN/ZH): `python3 -m iconcraft search <query>`\n"
-        "- List vaults: `python3 -m iconcraft catalog <shapes|components|fonts|font-modes|themes|charts|diagrams|media|presets|arrows|annotations|agents>`\n"
-        "- Build tree-shaken CSS/SVG bundle: `python3 -m iconcraft bundle --theme apple-minimal --font-mode modern-tech`\n"
-        "- Export multi-medium artifact: `python3 -m iconcraft export --spec page.json --out build/out --format html,png,pptx --pptx-mode editable`\n"
-        "- Strict static + browser lint: `python3 -m iconcraft lint build/out/index.html --browser --strict`\n"
+        "- List vaults: `python3 -m iconcraft catalog <shapes|components|fonts|font-modes|themes|charts|diagrams|media|presets|arrows|annotations|archetypes|art-directions|agents>`\n"
+        "- Strict static + browser + WeChat + OOXML lint: `python3 -m iconcraft lint build/out/index.html --browser --strict` (`--wechat` / `--ooxml`)\n"
         "- Ingest user assets into `~/.iconcraft` (`ICONCRAFT_HOME`): `python3 -m iconcraft ingest <icon|shape|font|media|batch|iconify|list|remove>`\n"
-        "- MCP self-test: `python3 -m iconcraft mcp --self-test`\n"
+        "- MCP self-test (17 tools, 10 resources, `2025-06-18` `ResourceLink`): `python3 -m iconcraft mcp --self-test`\n"
         "- Agent config status: `python3 -m iconcraft agent status`\n\n"
         "## Invariants\n\n"
         "- **Zero external runtime network calls** (`python3 tools/offline_check.py` must print `Blocked network events: []`).\n"
-        "- **Pure stdlib core**: MCP, ingest sanitizer, Iconify offline importer, editable DrawingML PPTX writer, and agent adapters must not require pip packages.\n"
+        "- **Pure stdlib core**: MCP v4, ResourceStore, director/auto-heal, Brand Kit DTCG, ingest sanitizer, Iconify offline importer, editable DrawingML PPTX writer, ECMA-376 validator, and agent adapters must not require pip packages.\n"
         "- **No hardcoded machine paths** in committed MCP manifests (use `python3 -S -m iconcraft mcp`).\n"
-        "- **WCAG AA `>= 4.5:1`** across all 10 theme palettes on canvas, surface, elevated, and tinted backgrounds.\n"
-        "- **Preserve existing comments and APIs**; isolate user asset tests with `ICONCRAFT_HOME` temp dirs.\n"
+        "- **Zero-loss content preservation**: pagination & Auto-Heal must preserve `content_digest(ir)` identically.\n"
+        "- **WCAG AA `>= 4.5:1`** across all 10 theme palettes & derived Brand Kits.\n"
+        "- **Preserve existing comments and APIs**; isolate user asset/brand tests with `ICONCRAFT_HOME` temp dirs.\n"
     )
 
 
 def _render_openai_yaml() -> str:
     return (
         "interface:\n"
-        "  display_name: \"IconCraft v3.0\"\n"
-        "  short_description: \"Offline design system: 21k+ icons, 17 fonts, charts, diagrams, editable PPTX, and linter\"\n"
-        "  default_prompt: \"Use IconCraft offline assets to design, export, and strictly lint a visual artifact.\"\n"
+        "  display_name: \"IconCraft v4.0\"\n"
+        "  short_description: \"Offline design OS: 3-step plan/compose/refine, 21k+ icons, 17 fonts, DOM PPTX, WeChat 2026 & MCP v4\"\n"
+        "  default_prompt: \"Use IconCraft's 3-step workflow (plan -> compose -> refine) to design, auto-heal, export, and lint an offline visual artifact.\"\n"
     )
 
 
@@ -128,7 +134,7 @@ def _render_claude_plugin_json() -> dict[str, Any]:
     return {
         "name": "iconcraft",
         "version": SERVER_VERSION,
-        "description": "Offline-first visual design system & asset orchestrator (icons, multi-style fonts, WCAG AA themes, shapes, textures, charts, diagrams, editable PPTX, linter).",
+        "description": "Offline-first visual design system & orchestrator (21k+ icons, 17 fonts, 14 archetypes, 8 art directions, DTCG Brand Kit, DOM-measured editable PPTX, WeChat 2026, Auto-Heal & zero-loss MCP v4).",
         "mcpServers": "./.mcp.json",
         "skills": "./.claude/skills",
     }

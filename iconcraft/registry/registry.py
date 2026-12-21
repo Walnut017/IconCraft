@@ -760,6 +760,7 @@ class DesignRegistry:
         self,
         *,
         theme: str = "apple-minimal",
+        brand: str | None = None,
         font_mode: str | None = None,
         display_font: str | None = None,
         heading_font: str | None = None,
@@ -777,13 +778,23 @@ class DesignRegistry:
         include_primitives_css: bool = False,
         inline_vendor: bool = False,
     ) -> ResourceBundle:
-        theme_obj = token_system.get_theme(
-            theme,
-            font_mode=font_mode,
-            display_font=display_font,
-            heading_font=heading_font,
-            body_font=body_font,
-        )
+        if brand:
+            theme_obj = token_system.derive_theme(
+                brand,
+                theme,
+                font_mode=font_mode,
+                display_font=display_font,
+                heading_font=heading_font,
+                body_font=body_font,
+            )
+        else:
+            theme_obj = token_system.get_theme(
+                theme,
+                font_mode=font_mode,
+                display_font=display_font,
+                heading_font=heading_font,
+                body_font=body_font,
+            )
         resolved_mode = theme_obj.font_mode
         css = token_serialize.css(
             theme_obj,
