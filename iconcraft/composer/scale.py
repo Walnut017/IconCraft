@@ -224,7 +224,7 @@ def emit_canvas_scale_css(scale: CanvasTypeScale, *, density: str = "balanced") 
         ".ic-metric-label { font-size: var(--ic-caption-size); }\n"
         ".ic-metric-value { font-size: var(--ic-metric-size); font-variant-numeric: tabular-nums; line-height: 1.08; }\n"
         ".ic-metric-delta { font-size: var(--ic-caption-size); font-variant-numeric: tabular-nums; }\n"
-        ".ic-table th, .ic-table td { font-size: calc(var(--ic-body-size) * 0.92); line-height: 1.45; font-variant-numeric: tabular-nums; }\n"
+        ".ic-table thead th, .ic-table th, .ic-table tbody td, .ic-table td { font-size: calc(var(--ic-body-size) * 0.92); line-height: 1.45; font-variant-numeric: tabular-nums; }\n"
         ".ic-badge, .ic-shiny-badge { font-size: var(--ic-caption-size); }\n"
         ".ic-layer-backdrop { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }\n"
         ".ic-layer-content { position: relative; z-index: 10; display: flex; flex-direction: column; flex: 1 1 auto; gap: var(--ic-gap); min-height: 0; justify-content: space-between; }\n"

@@ -431,14 +431,55 @@ def compose_and_heal(
     outputs = dict(best["export"]["outputs"])
     raw_png = outputs.get("png")
     preview_images = [raw_png] if isinstance(raw_png, str) else list(raw_png or ())
-    diagnostics = [
+    diagnostics_full = [
         {
             "rule": str(getattr(i, "rule", "")),
             "severity": str(getattr(i, "severity", "")),
             "message": str(getattr(i, "message", "")),
+            "suggestion": str(getattr(i, "suggestion", "")),
+            "file": str(getattr(i, "file", "")),
+            "line": int(getattr(i, "line", 0) or 0),
         }
-        for i in best["issues"][:12]
+        for i in best["issues"]
     ]
+    diagnostics = [
+        {"rule": d["rule"], "severity": d["severity"], "message": d["message"]}
+        for d in diagnostics_full[:12]
+    ]
+
+    report_payload = {
+        "ok": bool(best["export"]["ok"]) and best["health"]["blocking_errors"] == 0,
+        "health": dict(best["health"]),
+        "health_score": best["health"]["score"],
+        "grade": best["health"]["grade"],
+        "passed_target": best["health"]["passed"],
+        "blocking_errors": best["health"]["blocking_errors"],
+        "warnings": best["health"]["warnings"],
+        "rounds_run": rounds_run,
+        "best_round": max((h["round"] for h in history if h.get("accepted")), default=0),
+        "rolled_back": rolled_back,
+        "history": history,
+        "content_preserved": True,
+        "content_digest_before": initial_digest,
+        "content_digest_after": final_digest,
+        "lint": {
+            "error_count": int(best["health"].get("blocking_errors", 0)),
+            "warning_count": int(best["health"].get("warnings", 0)),
+            "issues": diagnostics_full,
+        },
+        "export": {
+            "ok": bool(best["export"]["ok"]),
+            "preset": best["export"]["preset"],
+            "theme": best["export"]["theme"],
+            "font_mode": best["export"]["font_mode"],
+            "slide_count": best["export"]["slide_count"],
+            "ooxml_valid": best["ooxml_ok"],
+            "outputs": outputs,
+            "blocked_requests": best["export"]["blocked_requests"],
+        },
+    }
+    report_file = out_path / "compose_report.json"
+    report_file.write_text(json.dumps(report_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
     return {
         "ok": bool(best["export"]["ok"]) and best["health"]["blocking_errors"] == 0,
@@ -458,6 +499,7 @@ def compose_and_heal(
         "ooxml_valid": best["ooxml_ok"],
         "out_dir": str(out_path),
         "ir_path": str(ir_file),
+        "report_path": str(report_file),
         "outputs": outputs,
         "preview_images": preview_images,
         "blocked_requests": best["export"]["blocked_requests"],

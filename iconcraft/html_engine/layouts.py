@@ -1,5 +1,6 @@
 """Six anti-mechanical, data-driven responsive CSS Grid/Flexbox layouts."""
 from html import escape
+import warnings
 
 from .components import icon, sparkline_svg
 
@@ -11,6 +12,21 @@ LAYOUTS = (
     "split-compare",
     "kpi-dashboard",
 )
+
+LEGACY_LAYOUT_TO_ARCHETYPE: dict[str, str] = {
+    "bento": "bento-asymmetric",
+    "hero-split": "split-visual",
+    "process-flow": "process-chevron",
+    "editorial-stack": "editorial-magazine",
+    "split-compare": "comparison-matrix",
+    "kpi-dashboard": "executive-kpi",
+    "kpi-strip": "executive-kpi",
+}
+
+
+def legacy_layout_to_archetype(name: str) -> str:
+    """Map a legacy html_engine layout name to its canonical Stage 6 archetype ID."""
+    return LEGACY_LAYOUT_TO_ARCHETYPE.get(str(name).strip().lower(), "bento-asymmetric")
 
 CSS = """
 .layout {
@@ -458,6 +474,12 @@ def render_layout(
         raise ValueError("Unknown layout: " + kind)
     if not items:
         raise ValueError("At least one item is required")
+    warnings.warn(
+        f"iconcraft.html_engine.layouts.render_layout({kind!r}) is deprecated; "
+        f"use Stage 6 archetype {legacy_layout_to_archetype(kind)!r} via iconcraft.composer instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
 
     resolved_icon_style = _default_icon_style(theme) if icon_style == "auto" else icon_style
 
@@ -647,6 +669,12 @@ def compose(kind: str, children) -> str:
     children = list(children)
     if not children:
         raise ValueError("At least one child is required")
+    warnings.warn(
+        f"iconcraft.html_engine.layouts.compose({kind!r}) is deprecated; "
+        f"use Stage 6 archetype {legacy_layout_to_archetype(kind)!r} via iconcraft.composer instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     if kind == "bento":
         pieces = [f'<article class="surface feature">{children[0]}</article>']
         for i, child in enumerate(children[1:], start=1):

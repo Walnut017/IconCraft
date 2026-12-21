@@ -348,7 +348,7 @@ def emit_archetype_css() -> str:
         ".ic-arch-process { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--ic-gap) * 1.1); }\n"
         ".ic-arch-process-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--ic-gap); align-items: stretch; }\n"
         ".ic-arch-process-step { background: var(--surface-bg); border: 1px solid var(--border-hairline); border-radius: var(--radius-card); padding: var(--ic-card-pad); display: flex; flex-direction: column; gap: 12px; position: relative; border-left: 5px solid var(--brand-primary); }\n"
-        ".ic-arch-step-num { font-family: var(--font-mono-num); font-size: calc(var(--ic-h2-size) * 0.9); font-weight: 800; color: var(--brand-primary); font-variant-numeric: tabular-nums; }\n"
+        ".ic-arch-step-num { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-width: 48px; padding: 2px 12px; border-radius: 999px; background: var(--brand-primary); color: var(--ink-on-accent); font-family: var(--font-mono-num); font-size: calc(var(--ic-h2-size) * 0.85); font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; }\n"
         # 10. quote-manifesto
         ".ic-arch-quote { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 24px; padding: 0 48px; }\n"
         ".ic-arch-quote-mark { font-family: var(--font-display); font-size: calc(var(--ic-h1-size) * 2.4); line-height: 0.5; color: var(--brand-primary); opacity: 0.35; }\n"

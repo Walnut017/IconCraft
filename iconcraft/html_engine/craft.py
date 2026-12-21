@@ -1,5 +1,6 @@
 """Full-featured DesignSpec v2 -> modern offline HTML/CSS page compiler."""
 import re
+import warnings
 
 from ..catalog import Catalog
 from ..search import rank
@@ -7,9 +8,88 @@ from ..tokens.palettes import PALETTES
 from ..tokens.system import derive_theme, get_theme
 from .components import CSS as COMPONENT_CSS, icon, textbox
 from .css_tokens import document
-from .layouts import CSS as LAYOUT_CSS, page_header, render_layout
+from .layouts import (
+    CSS as LAYOUT_CSS,
+    legacy_layout_to_archetype,
+    page_header,
+    render_layout,
+)
 
 _HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
+
+def spec_v2_to_ir(spec: dict, *, brand: str | None = None) -> dict:
+    """Convert a legacy DesignSpec v2 dict into a canonical Stage 6 DocumentIR v4 dict."""
+    layout_name = str(spec.get("layout", "auto")).lower()
+    items = list(spec.get("items") or ())
+    if layout_name == "auto":
+        if items and all(it.get("metric") for it in items):
+            layout_name = "kpi-dashboard"
+        elif spec.get("scene") == "wechat":
+            layout_name = "editorial-stack"
+        else:
+            layout_name = "bento"
+    archetype = legacy_layout_to_archetype(layout_name)
+    preset = {
+        "wechat": "wechat-article",
+        "poster": "poster-a4",
+        "social": "social-3x4",
+    }.get(str(spec.get("scene", "ppt")).lower(), "slide-16x9")
+
+    cards = [
+        {
+            "type": "metric_card" if it.get("metric") else "card",
+            "title": str(it.get("label", "")),
+            "label": str(it.get("label", "")),
+            "body": str(it.get("description", "")),
+            "value": str(it.get("metric", "")),
+            "delta": str(it.get("trend", "")),
+            "icon": str(it.get("icon", "")) if it.get("icon") else "",
+        }
+        for it in items
+    ]
+    slots: dict = {}
+    if archetype == "executive-kpi":
+        slots["kpis"] = [c for c in cards if c["type"] == "metric_card"] or cards[:3]
+        slots["insights"] = [c for c in cards if c["type"] != "metric_card"]
+    elif archetype == "comparison-matrix":
+        mid = max(1, len(cards) // 2)
+        slots["left_panel"] = cards[:mid]
+        slots["right_panel"] = cards[mid:]
+    elif archetype == "process-chevron":
+        slots["steps"] = cards
+    elif archetype == "editorial-magazine":
+        slots["sections"] = cards
+    elif archetype == "split-visual":
+        slots["points"] = cards
+    else:
+        slots["hero_tile"] = cards[:1]
+        slots["tiles"] = cards[1:]
+
+    resolved_brand = brand or spec.get("brand")
+    palette = spec.get("palette", "auto")
+    if not resolved_brand and isinstance(palette, str) and _HEX_RE.fullmatch(palette.strip()):
+        resolved_brand = palette.strip().upper()
+
+    ir: dict = {
+        "schema_version": 4,
+        "title": str(spec.get("title", "IconCraft Document")),
+        "preset": preset,
+        "theme": str(spec.get("style", "apple-minimal")),
+        "pages": [
+            {
+                "page_id": "p01",
+                "archetype": archetype,
+                "title": str(spec.get("title", "IconCraft Document")),
+                "layers": {"L1_slots": slots},
+            }
+        ],
+    }
+    if spec.get("font_mode"):
+        ir["font_mode"] = str(spec["font_mode"])
+    if resolved_brand:
+        ir["brand_ref"] = str(resolved_brand)
+    return ir
 
 
 def _resolve_theme_and_brand(spec: dict, brand_override: str | None = None):
@@ -45,6 +125,12 @@ def _resolve_icon_uid(cat: Catalog, item: dict, domain: str) -> str | None:
 
 def render_spec_with_meta(spec: dict, *, brand: str | None = None, cat: Catalog | None = None) -> tuple[str, dict]:
     """Compile any valid DesignSpec v2 into self-contained HTML while honoring every field."""
+    warnings.warn(
+        "iconcraft.html_engine.craft.render_spec_with_meta() is deprecated; "
+        "migrate to spec_v2_to_ir() with iconcraft.director.compose_and_heal().",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     catalog = cat or Catalog()
     theme, resolved_brand = _resolve_theme_and_brand(spec, brand_override=brand)
     style = spec["style"]
@@ -155,6 +241,7 @@ def render_spec_with_meta(spec: dict, *, brand: str | None = None, cat: Catalog 
         "style": style,
         "brand": resolved_brand,
         "layout": layout_kind,
+        "archetype": legacy_layout_to_archetype(layout_kind),
         "scene": scene,
         "packs": sorted(used_packs),
     }

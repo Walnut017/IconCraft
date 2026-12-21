@@ -17,7 +17,7 @@ _TEXT_FIELDS = (
     "signoff", "chapter_num", "takeaway", "hook_headline", "sub_badge", "bottom_tag",
     "badge_text", "desc", "dim_header",
 )
-_PAGINATION_SUFFIX_RE = re.compile(r"\s*[（(]\d+\s*/\s*\d+[)）]\s*$")
+_PAGINATION_SUFFIX_RE = re.compile(r"(?:\s*[（(]\d+\s*/\s*\d+[)）])+\s*$")
 _TAG_STRIP_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
 

@@ -6,7 +6,7 @@ import math
 from typing import Any
 
 from .budget import assess_page_budget
-from .ir import DocumentIR, PageIR, content_digest
+from .ir import DocumentIR, PageIR, _PAGINATION_SUFFIX_RE, content_digest
 
 
 def _balanced_chunks(seq: list[Any], num_chunks: int) -> list[list[Any]]:
@@ -47,17 +47,29 @@ def _split_page_once(page: PageIR, k: int) -> list[PageIR] | None:
                         sub_pages.append(cp)
                     return sub_pages
             else:
+                hero_items = list(page.l1_slots.get("hero_tile") or []) if slot_name == "tiles" else []
+                merge_hero = slot_name == "tiles" and len(hero_items) > 0
+                combined = hero_items + list(lst) if merge_hero else list(lst)
                 sub_pages = []
-                for ci, chunk in enumerate(_balanced_chunks(lst, k), 1):
+                for ci, chunk in enumerate(_balanced_chunks(combined, k), 1):
                     cp = copy.deepcopy(page)
                     cp.page_id = f"{page.page_id}_p{ci}"
-                    cp.l1_slots[slot_name] = chunk
+                    if merge_hero:
+                        if ci == 1:
+                            cp.l1_slots["hero_tile"] = chunk[:1]
+                            cp.l1_slots["tiles"] = chunk[1:]
+                        else:
+                            cp.l1_slots["hero_tile"] = []
+                            cp.l1_slots["tiles"] = chunk
+                    else:
+                        cp.l1_slots[slot_name] = chunk
                     cp.extra["_paginated_group"] = page.page_id
                     if ci > 1:
                         cp.extra["_continuation_of"] = page.page_id
                         cp.l2_overlays = []
                         # Keep atomic primary visual only on first page (avoid duplicating heavy charts/diagrams)
-                        for keep_first in ("primary", "visual", "diagram", "kpis", "hero_tile"):
+                        keep_keys = ("primary", "visual", "diagram", "kpis") if merge_hero else ("primary", "visual", "diagram", "kpis", "hero_tile")
+                        for keep_first in keep_keys:
                             if keep_first in cp.l1_slots and keep_first != slot_name:
                                 cp.l1_slots[keep_first] = []
                     sub_pages.append(cp)
@@ -153,7 +165,7 @@ def solve_document_pagination(
             continue
 
         total_parts = len(split_pages)
-        base_title = str(page.header.get("title") or "").strip()
+        base_title = _PAGINATION_SUFFIX_RE.sub("", str(page.header.get("title") or "")).strip()
         for idx, sp in enumerate(split_pages, 1):
             sp.header = dict(sp.header)
             if base_title:

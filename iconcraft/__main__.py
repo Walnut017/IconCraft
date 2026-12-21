@@ -310,6 +310,17 @@ def run():
     br_imp.add_argument("--mood", choices=recipes, default=None)
     br_imp.add_argument("--scope", choices=("user", "project"), default="user")
 
+    p_eval = subs.add_parser("eval", help="Run Stage 8 10-scenario golden benchmark suite offline")
+    p_eval.add_argument("--suite", choices=("golden",), default="golden")
+    p_eval.add_argument("--out", type=Path, default=Path("build/stage8_golden"))
+    p_eval.add_argument("--scenarios", nargs="*", default=None, help="Optional subset of scenario IDs")
+    p_eval.add_argument("--no-browser", action="store_true", help="Run fast stdlib-only checks without Chromium")
+    p_eval.add_argument("--no-review", action="store_true", help="Skip generating review.html")
+
+    p_rev = subs.add_parser("review", help="Generate single-file offline interactive review.html for a composed directory")
+    p_rev.add_argument("target", type=Path, help="Output directory produced by compose/export")
+    p_rev.add_argument("--out", type=Path, default=None, help="Destination HTML path (defaults to <target>/review.html)")
+
     assets.register(subs)
 
     diag = subs.add_parser("diagram", help="Render architectural diagrams or Mermaid sources offline")
@@ -789,6 +800,42 @@ def run():
             kit = import_brand_dtcg(args.file, brand_id=args.brand_id, name=args.name, mood=args.mood)
             saved = save_brand(kit, scope=args.scope)
             return {"ok": True, "path": str(saved), "brand": kit.to_dict()}
+
+    if args.action == "eval":
+        from .eval import run_golden_benchmark
+        rep = run_golden_benchmark(
+            args.out,
+            scenarios=args.scenarios or None,
+            browser=not args.no_browser,
+            write_review=not args.no_review,
+        )
+        summary = {k: v for k, v in rep.items() if k != "scenarios"}
+        summary["scenarios"] = [
+            {
+                "id": s["id"],
+                "passed": s["passed"],
+                "health_score": s["health_score"],
+                "grade": s["grade"],
+                "blocking_errors": s["blocking_errors"],
+                "warnings": s["warnings"],
+                "slide_count": s["slide_count"],
+                "checks": s["checks"],
+            }
+            for s in rep["scenarios"]
+        ]
+        if not rep["passed"]:
+            print(dump(summary), end="")
+            sys.exit(2)
+        return summary
+
+    if args.action == "review":
+        from .eval import generate_review_board
+        from .lint import lint_path
+        res = generate_review_board(args.target, args.out)
+        rv_lint = lint_path(res["review_html"], browser=False, strict=False)
+        res["offline_lint_errors"] = rv_lint.error_count
+        res["offline_lint_warnings"] = rv_lint.warning_count
+        return res
 
     raise Problem("INVALID_ACTION", str(args.action))
 

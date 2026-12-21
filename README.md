@@ -1,118 +1,81 @@
-# IconCraft v3.0
+# IconCraft v4.0
 
-**100% 离线、本地自包含的 AI 设计资产底座与跨模型视觉排版引擎。**  
-Self-contained offline Design OS for HTML / SVG / Portable-HTML / WeChat-HTML / PNG / PDF / PPTX visual synthesis — zero external APIs, zero CDN requests, zero API keys.
+**100% 离线、本地自包含的 AI 视觉设计操作系统（三层架构：离线资产仓 × 版式力学与几何同源 × 确定性导演与自愈闭环）。**  
+Self-contained offline Design OS for HTML / SVG / Portable-HTML / WeChat-HTML / PNG / PDF / Editable DrawingML PPTX — zero external APIs, zero CDN requests, zero API keys.
 
 ---
 
-## 核心资产架构（4 层离线资源仓）
+## 三层架构总览
 
-| 层级 | 模块与目录 | 资产规模与能力 |
+| 架构层 | 核心模块 | 资产规模与能力 |
 |---|---|---|
-| **L1 设计令牌与色阶** | `design_system/tokens/` · [`iconcraft/tokens/`](iconcraft/tokens/system.py) | `open-props@1.7.23` 物理比例尺、`@radix-ui/colors@3.0.0` 31 组无障碍 12 阶色板、`open-color@1.9.1` 13 组色盘 + 10 套可推导主题（含 `weibei-ink`、`gov-redhead`、`consulting-pro`、`linear-dark` 等） |
-| **L2 多风格多字重字体仓** | `design_system/fonts/` · [`iconcraft/fonts/`](iconcraft/fonts/vault.py) | **17 套完整开源字体包**（含全字重可变 `Noto Sans SC 100-900`、`Noto Serif SC 200-900` 与 `霞鹜文楷 Regular+Bold 400/700`，保留完整 `unicode-range` 分片）+ 9 种排版模式 |
-| **L3 图标、形状、图表与组件库** | `data/` · `design_system/shapes/` · [`iconcraft/charts/`](iconcraft/charts/charts.py) · `design_system/components/` | 21,393 枚跨 10 包本地 SVG 图标（中英双语+隐喻检索）；18 套主题自适应 SVG 装饰母版 + 11 个参数化生成器；**7 类离线矢量图表原语**（柱状/折线/环形/仪表/雷达/热力/漏斗）；18 个商业级容器/长文/展示组件（`ui-base` / `prose` / `display`） |
-| **L4 调度器、导出引擎与视觉质检** | [`iconcraft/registry/`](iconcraft/registry/registry.py) · [`iconcraft/export/`](iconcraft/export/exporter.py) · [`iconcraft/lint/`](iconcraft/lint/linter.py) | `DesignRegistry` 统一检索/描述/树摇打包；**统一多媒介导出引擎**（7 种画布预设 · 单文件自包含 `portable-html` 按字符集裁剪字体 · 微信公众号全内联 `wechat-html` · 16:9 原生多页 `pptx` · `png`/`pdf`）；**16 条 Agent-First 静态+无头浏览器质检规则（`IC001`–`IC012` + `IC101`–`IC104`）** |
+| **顶层 · 导演编排与自愈闭环 (Stage 7)** | [`iconcraft/director/`](iconcraft/director/__init__.py) · [`iconcraft/agents/`](iconcraft/agents/mcp_server.py) | 确定性大纲解析（Markdown/JSON）、意图路由、反单调原语轮换、跨页图标去重、提示词元数据物理隔离；**有界 Auto-Heal（≤2 轮 + 单调评分回滚 + `content_digest` 零丢字锁）**；**W3C DTCG 2025.10 Brand Kit**；**零损双层 MCP v4**（`2025-06-18` `ResourceLink`、`17` 工具 / `10` 资源、`bundle` 默认摘要降至 **~702 字符**） |
+| **中层 · 版式力学与几何同源 (Stage 6)** | [`iconcraft/composer/`](iconcraft/composer/__init__.py) · [`iconcraft/export/`](iconcraft/export/exporter.py) | Canonical Document IR v4、**14 套正交参数化版式原型 × 8 套艺术指导配方**、画幅字阶定标与零丢字自动分页；**DOM 实测可编辑 PPTX v2**（`1px = 6350 EMU`、`eaVert` 中文竖排、纯标准库 ECMA-376 `ooxml_validator.py` 零违例）；**微信公众号 2026 三阶防御净化与安全高清隔离** |
+| **底层 · 离线资产仓与分层质检 (Stage 1–5)** | `design_system/` · `data/` · [`iconcraft/registry/`](iconcraft/registry/registry.py) · [`iconcraft/lint/`](iconcraft/lint/linter.py) | 41 个 SHA-256 锁定文件；**21,393 枚离线 SVG 图标**、**17 套多字重开源字体 + 9 种排版模式**、**10 套 WCAG AA ≥4.5:1 主题**（基于 Open Props / Radix Colors / Open Color）、**18 套装饰形状 + 11 参数生成器**、**9 套纹理底图**、**7 类矢量图表**、**8 类架构图 + Mermaid**、**18 个商业级组件**；**24 条全栈质检规则**（静态 `IC001–IC012` + 浏览器分层 `IC101–IC106` + 微信 `IC201–IC206`） |
+| **质量护城河 (Stage 8)** | [`iconcraft/eval/`](iconcraft/eval/__init__.py) | **10 场景端到端黄金基准评测**（`eval --suite golden`）与**单文件纯离线交互评审台**（`review.html`，内嵌缩略图、问题抽屉、Auto-Heal 轨迹与 **DOM ↔ PPTX 几何边界框 SVG 透视叠加**） |
 
 ---
 
-## 快速开始
+## 三步黄金工作流（CLI & MCP v4）
 
-需要 **Python 3.11+**（推荐 Python 3.12）。基础命令行、矢量图表与静态 HTML/PPTX 导出结构无需联网；如需 PNG 截图、PDF 导出与 `IC101`–`IC104` 浏览器动态验收，本地需有 Chromium 与 Playwright。
+需要 **Python 3.11+**（推荐 Python 3.12）。纯标准库内核支持 `python3 -S` 零依赖直跑；Playwright + Chromium 严格可选（用于 PNG/PDF 截图、`IC101–IC106` 浏览器质检与 DOM 实测 PPTX v2，缺失时自动平滑降级）。
 
 ```sh
 # 1. 完整性与 SHA-256 锁定检查
 python3 -m iconcraft doctor
 
-# 2. 跨资产双语检索与预览（图标 / 字体 / 形状 / 组件 / 图表 / 画布预设）
-python3 -m iconcraft catalog search "漏斗"
-python3 -m iconcraft catalog charts --preview radar --theme linear-dark > radar.svg
-python3 -m iconcraft catalog presets
-python3 -m iconcraft catalog describe "component:display/magic-card"
+# 2. 三步黄金工作流：策划 -> 合成自愈 -> 局部外科微调
+python3 -m iconcraft plan outline.md --brand '#006B54' --out build/ir.json
+python3 -m iconcraft compose build/ir.json --out build/out --formats html png pptx --pptx-mode editable
+python3 -m iconcraft refine build/ir.json --page p02 --patch '{"density":"compact"}'
 
-# 3. 树摇打包与统一多端导出（HTML / 单文件便携 HTML / 公众号内联 HTML / PNG / PDF / PPTX）
-python3 -m iconcraft bundle \
-  --theme weibei-ink \
-  --icons lucide/layers lucide/cpu \
-  --shapes seal/zhuwen \
-  --components display/stamp-title ui/card \
-  --xarrows --format head-html
+# 3. 品牌套件（W3C DTCG 2025.10 双向互通）
+python3 -m iconcraft brand init --id my-brand --name '示例品牌' --primary '#006B54'
+python3 -m iconcraft brand export-dtcg my-brand --out brand.tokens.json
+python3 -m iconcraft brand import-dtcg brand.tokens.json --id my-brand
 
-python3 -m iconcraft export spec.json --out build/out_demo \
-  --formats html portable-html wechat-html png pdf pptx
+# 4. 资源检索与全栈质检
+python3 -m iconcraft search "漏斗"
+python3 -m iconcraft catalog archetypes
+python3 -m iconcraft catalog art-directions
+python3 -m iconcraft lint build/out/index.html --browser --strict --wechat --ooxml
 
-# 4. Agent-First 设计规范校验（IC001-IC012 静态 + IC101-IC104 浏览器视觉审查）
-python3 -m iconcraft lint build/stage4_proof/charts_light_showcase.html --strict --browser
-```
-
-### Python 调用示例
-
-```python
-from iconcraft.charts import bar_chart, radar_chart
-from iconcraft.export import export_artifact
-from iconcraft.registry import get_registry
-
-reg = get_registry()
-chart_svg = bar_chart(["Q1", "Q2", "Q3", "Q4"], [42, 68, 85, 96], title="营收增长", theme="apple-minimal")
-
-export_artifact(
-    {
-        "title": "季度经营汇报",
-        "preset": "slide-16x9",
-        "theme": "consulting-pro",
-        "slides": [{"title": "核心指标概览", "blocks": [{"type": "chart", "chart": "bar", "categories": ["Q1", "Q2"], "values": [42, 68]}]}],
-    },
-    "build/deck_out",
-    formats=("html", "portable-html", "wechat-html", "png", "pdf", "pptx"),
-)
+# 5. Stage 8：10 场景黄金基准评测与离线交互评审台
+python3 -m iconcraft eval --suite golden --out build/stage8_golden
+python3 -m iconcraft review build/out --out build/out/review.html
 ```
 
 ---
 
 ## 接入主流 AI Agent（Codex / Claude Code / Antigravity / WorkBuddy / 通用 LLM）
 
-仓库根目录已内置**可移植、无硬编码路径**的主流智能体配置与纯标准库 JSON-RPC 2.0 Stdio MCP 服务（`python3 -S -m iconcraft mcp`，共 **14 个类型化工具**与 **8 个 `iconcraft://` 资源**）：
+仓库根目录已内置**可移植、无硬编码路径**的主流智能体配置与纯标准库 JSON-RPC 2.0 Stdio MCP v4 服务（`python3 -S -m iconcraft mcp`，协议 `2025-06-18`，**17 个类型化工具**与 **10 个静态 `iconcraft://` 资源** + 动态 `iconcraft://store/...` `ResourceLink` 回填）：
 
 | 智能体 | 仓库内置配置文件 | 接入能力 |
 |---|---|---|
-| **OpenAI Codex** | `AGENTS.md` · `.codex/config.toml` · `.agents/skills/iconcraft/SKILL.md` · `openai.yaml` | Skill + MCP + 项目规范 |
-| **Claude Code** | `CLAUDE.md` · `.mcp.json` · `.claude/skills/iconcraft/SKILL.md` · `.claude-plugin/plugin.json` | Plugin + Skill + MCP + 规范 |
-| **Google Antigravity** | `.agents/mcp_config.json` · `.agents/skills/iconcraft/SKILL.md` | Skill + MCP |
-| **WorkBuddy (CodeBuddy)** | `.workbuddy/mcp.json` · `.workbuddy/skills/iconcraft/SKILL.md` | Skill + MCP |
-| **通用 / DeepSeek / Qwen** | `AGENTS.md` · [`SKILL.md`](SKILL.md) · `python3 -m iconcraft agent manifest` | CLI + JSON 清单 + MCP |
+| **OpenAI Codex** | `AGENTS.md` · `.codex/config.toml` · `.agents/skills/iconcraft/SKILL.md` · `openai.yaml` | Skill + MCP v4 + 项目规范 |
+| **Claude Code** | `CLAUDE.md` · `.mcp.json` · `.claude/skills/iconcraft/SKILL.md` · `.claude-plugin/plugin.json` | Plugin + Skill + MCP v4 + 规范 |
+| **Google Antigravity** | `.agents/mcp_config.json` · `.agents/skills/iconcraft/SKILL.md` | Skill + MCP v4 |
+| **WorkBuddy (CodeBuddy)** | `.workbuddy/mcp.json` · `.workbuddy/skills/iconcraft/SKILL.md` | Skill + MCP v4 |
+| **通用 / DeepSeek / Qwen** | `AGENTS.md` · [`SKILL.md`](SKILL.md) · `python3 -m iconcraft agent manifest` | CLI + JSON 清单 + MCP v4 |
 
 ```sh
-# 校验全部智能体配置状态与 MCP 离线回环
 python3 -m iconcraft agent status
 python3 -m iconcraft mcp --self-test
-
-# 一键安装或幂等合并到外部项目/用户全局配置
-python3 -m iconcraft agent init --target all --dir /path/to/your/project --non-portable
-
-# 热插拔扩展素材至 ~/.iconcraft（支持 ICONCRAFT_HOME 隔离）
-python3 -m iconcraft ingest icon ./logo.svg --name brand-mark
-python3 -m iconcraft ingest media ./paper.png --id custom-paper --category texture
-python3 -m iconcraft ingest iconify --file ./my_pack.json --pack-id mypack
-
-# 导出原生可编辑 DrawingML PPTX（文本框 / 卡片 / KPI / 原生表格 + 高清图表截图）
-python3 -m iconcraft export deck.json --out build/deck_edit --formats html png pptx --pptx-mode editable
 ```
+
+> **兼容提示**：旧版 `iconcraft.html_engine.layouts` 与 `iconcraft.html_engine.craft` 已保留轻量兼容包装并标注 `DeprecationWarning`，推荐迁移至 Stage 6 `iconcraft.composer` 原型（可通过 `spec_v2_to_ir()` 一键转换）与 Stage 7 `iconcraft.director`。
 
 ---
 
-## 离线测试与视觉验证
+## 离线测试与网络隔离审计
 
 ```sh
-# 运行全部单元测试（含多字重字体、7类离线图表、素材热插拔、插件化流程图、可编辑PPTX、MCP与Agent适配器）
+# 运行全部单元测试（含 Stage 6 中层力学、Stage 7 导演/自愈/MCP v4、Stage 8 黄金基准与评审台）
 python3 -m unittest discover -s tests -v
 
 # 严格网络隔离审计（通过 sys.addaudithook 拦截任意 Python 外网 socket/urllib 调用）
 python3 tools/offline_check.py
-
-# 重建各阶段视觉展示板（输出于 build/stage{1..5}_proof/）
-python3 tools/verify_stage3_board.py
-python3 tools/verify_stage4_board.py
-python3 tools/verify_stage5_board.py
 ```
 
 许可证与上游致谢详见 [`design_system/tokens/`](design_system/tokens) 与 [`iconcraft/vendor/manifest.json`](iconcraft/vendor/manifest.json)。

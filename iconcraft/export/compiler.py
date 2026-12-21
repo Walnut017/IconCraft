@@ -117,13 +117,17 @@ def _icon_svg(icon_name: str, registry: DesignRegistry, *, size: int = 20) -> st
     from .. import search as icon_search
     key = icon_name.strip()
     if key in registry.catalog.icons:
+        resolved_id = key
         svg = registry.catalog.icons[key].svg
     else:
         ranked = icon_search.rank(registry.catalog, key, family="all", top=1)
         cands = ranked.get("candidates", [])
         if not cands:
             return ""
-        svg = registry.catalog.icons[cands[0]["id"]].svg
+        resolved_id = cands[0]["id"]
+        svg = registry.catalog.icons[resolved_id].svg
+    if "data-ic-icon=" not in svg and "<svg" in svg:
+        svg = svg.replace("<svg", f'<svg data-ic-icon="{html_mod.escape(resolved_id, quote=True)}"', 1)
     return f'<span class="ic-inline-icon" style="display:inline-flex;align-items:center;justify-content:center;width:{size}px;height:{size}px;color:var(--brand-primary);" aria-hidden="true">{svg}</span>'
 
 

@@ -339,6 +339,21 @@ def export_artifact(
                     extracted.append(d_info)
                 if dom_ok and extracted:
                     dom_slides = extracted
+                    slim_dom = []
+                    for ds in extracted:
+                        slim_dom.append({
+                            "canvas": ds.get("canvas", {}),
+                            "shapes": ds.get("shapes", []),
+                            "tables": ds.get("tables", []),
+                            "texts": ds.get("texts", []),
+                            "visuals": [
+                                {"layer": v.get("layer", "content"), "name": v.get("name", "visual"), "rect": v.get("rect", {})}
+                                for v in (ds.get("visuals") or ())
+                            ],
+                        })
+                    geom_path = out_path / "dom_geometry.json"
+                    geom_path.write_text(json.dumps({"slides": slim_dom}, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+                    outputs["dom_geometry"] = str(geom_path)
                 else:
                     editable_assets = _collect_editable_asset_pngs(
                         compiled.ir or compiled.source_spec,
